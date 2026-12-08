@@ -16,6 +16,7 @@ export type CloudBaseAiClientOptions = {
   sdkInvoker?: (input: {
     model: string;
     messages: CloudBaseChatMessage[];
+    thinking?: { type: 'enabled' | 'disabled' };
     auth: Extract<CloudBaseAiAuth, { mode: 'cloudbase-sdk' }>;
   }) => Promise<string>;
 };
@@ -48,8 +49,7 @@ export class CloudBaseAiClient {
     );
     this.apiKey = options.apiKey ?? process.env.CLOUDBASE_AI_API_KEY ?? '';
     this.textModel = options.textModel ?? process.env.CLOUDBASE_AI_TEXT_MODEL ?? 'hy3';
-    this.visionModel =
-      options.visionModel ?? process.env.CLOUDBASE_AI_VISION_MODEL ?? 'glm-4.6v';
+    this.visionModel = options.visionModel ?? process.env.CLOUDBASE_AI_VISION_MODEL ?? 'glm-4.6v';
     const visionBaseUrl =
       process.env.CLOUDBASE_AI_VISION_BASE_URL ??
       (this.visionModel.startsWith('glm-') ? 'https://open.bigmodel.cn/api/paas/v4' : this.baseUrl);
@@ -86,10 +86,25 @@ export class CloudBaseAiClient {
   }
 
   async generateText(messages: CloudBaseChatMessage[]) {
+    const request = {
+      model: this.textModel,
+      messages,
+      // Everyday chat should not spend its latency budget on hidden reasoning.
+      ...(this.textModel === 'hy3'
+        ? {
+            thinking: {
+              type:
+                process.env.CLOUDBASE_AI_TEXT_THINKING === 'enabled'
+                  ? ('enabled' as const)
+                  : ('disabled' as const),
+            },
+          }
+        : {}),
+    };
     if (this.auth?.mode === 'cloudbase-sdk') {
-      return this.invokeSdk({ model: this.textModel, messages });
+      return this.invokeSdk(request);
     }
-    const body = await this.request({ model: this.textModel, messages });
+    const body = await this.request(request);
     return extractText(body);
   }
 
@@ -142,7 +157,11 @@ export class CloudBaseAiClient {
   }
 
   private async request(
-    body: { model: string; messages: CloudBaseChatMessage[] },
+    body: {
+      model: string;
+      messages: CloudBaseChatMessage[];
+      thinking?: { type: 'enabled' | 'disabled' };
+    },
     config: { baseUrl?: string; apiKey?: string; auth?: CloudBaseAiAuth } = {},
   ) {
     const baseUrl = config.baseUrl ?? this.baseUrl;
@@ -184,7 +203,11 @@ export class CloudBaseAiClient {
     }
   }
 
-  private async invokeSdk(input: { model: string; messages: CloudBaseChatMessage[] }) {
+  private async invokeSdk(input: {
+    model: string;
+    messages: CloudBaseChatMessage[];
+    thinking?: { type: 'enabled' | 'disabled' };
+  }) {
     if (this.auth?.mode !== 'cloudbase-sdk') throw new CloudBaseAiError('Invalid AI auth mode');
     if (this.sdkInvoker) return this.sdkInvoker({ ...input, auth: this.auth });
     try {
@@ -199,7 +222,7 @@ export class CloudBaseAiClient {
         .ai()
         .createModel('cloudbase')
         .generateText({
-          model: input.model,
+          ...input,
           messages: input.messages as never,
           temperature: 0.2,
         });
@@ -219,6 +242,7 @@ type CloudBaseSdkModule = {
         generateText: (input: {
           model: string;
           messages: unknown[];
+          thinking?: { type: 'enabled' | 'disabled' };
           temperature: number;
         }) => Promise<{ text?: string }>;
       };

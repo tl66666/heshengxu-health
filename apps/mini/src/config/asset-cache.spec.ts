@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cacheAsset,
+  cacheRemoteAsset,
   remoteAssetUrl,
   resetAssetCacheForTests,
   resolveCachedAsset,
@@ -8,6 +9,7 @@ import {
 
 describe('persistent remote asset cache', () => {
   beforeEach(() => {
+    vi.unstubAllEnvs();
     resetAssetCacheForTests();
     vi.stubGlobal('uni', {
       getStorageSync: vi.fn(() => ({})),
@@ -22,9 +24,11 @@ describe('persistent remote asset cache', () => {
       'https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com/heban/static/illustrations/xuxu-avatar.png',
     );
     expect(remoteAssetUrl('/static/icons/svg/back.svg')).toBe('/static/icons/svg/back.svg');
-    expect(uni.downloadFile).toHaveBeenCalledWith(expect.objectContaining({
-      url: 'https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com/heban/static/illustrations/xuxu-avatar.png',
-    }));
+    expect(uni.downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com/heban/static/illustrations/xuxu-avatar.png',
+      }),
+    );
   });
 
   it('immediately resolves a cached bitmap to its persistent local path', () => {
@@ -35,8 +39,10 @@ describe('persistent remote asset cache', () => {
   });
 
   it('does not persist a temporary file when the platform cache is unavailable', async () => {
-    const downloadFile = vi.fn(({ success }: { success: (value: { statusCode: number; tempFilePath: string }) => void }) =>
-      success({ statusCode: 200, tempFilePath: '/tmp/asset.png' }));
+    const downloadFile = vi.fn(
+      ({ success }: { success: (value: { statusCode: number; tempFilePath: string }) => void }) =>
+        success({ statusCode: 200, tempFilePath: '/tmp/asset.png' }),
+    );
     const saveFile = vi.fn(({ fail }: { fail: () => void }) => fail());
     vi.stubGlobal('uni', {
       getStorageSync: vi.fn(() => ({})),
@@ -50,5 +56,85 @@ describe('persistent remote asset cache', () => {
     );
     expect(resolved).toContain('https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com/heban/');
     expect(uni.setStorageSync).not.toHaveBeenCalled();
+  });
+});
+
+describe('asset cache recovery', () => {
+  beforeEach(() => {
+    vi.unstubAllEnvs();
+    resetAssetCacheForTests();
+  });
+
+  it('discards saved files removed by WeChat and renders the CDN URL again', () => {
+    const downloadFile = vi.fn();
+    const setStorageSync = vi.fn();
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({
+        'static/icons/watercolor/water-drop.png': 'wxfile://usr/missing.png',
+      }),
+      setStorageSync,
+      getFileSystemManager: () => ({
+        accessSync: () => {
+          throw new Error('ENOENT');
+        },
+      }),
+      downloadFile,
+    });
+    expect(resolveCachedAsset('static/icons/watercolor/water-drop.png')).toBe(
+      remoteAssetUrl('static/icons/watercolor/water-drop.png'),
+    );
+    expect(downloadFile).toHaveBeenCalledTimes(1);
+    expect(setStorageSync).toHaveBeenCalledWith('heban.remote-assets.v2', {});
+  });
+
+  it('keeps an existing local file without downloading it again', () => {
+    const downloadFile = vi.fn();
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({
+        'static/icons/watercolor/water-drop.png': 'wxfile://usr/valid.png',
+      }),
+      getFileSystemManager: () => ({ accessSync: vi.fn() }),
+      downloadFile,
+    });
+    expect(resolveCachedAsset('static/icons/watercolor/water-drop.png')).toBe(
+      'wxfile://usr/valid.png',
+    );
+    expect(downloadFile).not.toHaveBeenCalled();
+  });
+
+  it('uses the configured HTTPS asset host for both rendering and caching', async () => {
+    vi.stubEnv('VITE_MINI_ASSET_BASE_URL', 'https://assets.example.test/heban/');
+    vi.resetModules();
+    const configuredCache = await import('./asset-cache.js');
+    const downloadFile = vi.fn(({ success }) =>
+      success({ statusCode: 200, tempFilePath: '/tmp/asset.png' }),
+    );
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({}),
+      downloadFile,
+      saveFile: ({ fail }: { fail: () => void }) => fail(),
+    });
+    expect(configuredCache.remoteAssetUrl('static/icons/watercolor/water-drop.png')).toBe(
+      'https://assets.example.test/heban/static/icons/watercolor/water-drop.png',
+    );
+    await configuredCache.cacheRemoteAsset('static/icons/watercolor/water-drop.png');
+    expect(downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://assets.example.test/heban/static/icons/watercolor/water-drop.png',
+      }),
+    );
+  });
+
+  it('backs off after a failed background download while keeping the remote image usable', async () => {
+    const downloadFile = vi.fn(({ fail }) =>
+      fail(new Error('downloadFile:fail domain not configured')),
+    );
+    vi.stubGlobal('uni', { getStorageSync: () => ({}), downloadFile });
+    await expect(cacheRemoteAsset('static/icons/watercolor/water-drop.png')).rejects.toThrow();
+    expect(resolveCachedAsset('static/icons/watercolor/water-drop.png')).toBe(
+      remoteAssetUrl('static/icons/watercolor/water-drop.png'),
+    );
+    await Promise.resolve();
+    expect(downloadFile).toHaveBeenCalledTimes(1);
   });
 });

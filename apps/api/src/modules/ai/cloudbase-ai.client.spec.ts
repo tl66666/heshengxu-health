@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CloudBaseAiClient, CloudBaseAiError } from './cloudbase-ai.client.js';
 
 describe('CloudBaseAiClient', () => {
+  afterEach(() => vi.unstubAllEnvs());
   it('sends the configured model and bearer key to the gateway', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(
@@ -31,13 +32,11 @@ describe('CloudBaseAiClient', () => {
   });
 
   it('does not expose provider response details for an upstream failure', async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ error: { code: 'BAD_KEY', message: 'secret key value' } }), {
-          status: 401,
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: 'BAD_KEY', message: 'secret key value' } }), {
+        status: 401,
+      }),
+    );
     const client = new CloudBaseAiClient({
       baseUrl: 'https://env.test',
       apiKey: 'secret',
@@ -69,6 +68,7 @@ describe('CloudBaseAiClient', () => {
     );
     expect(sdkInvoker).toHaveBeenCalledWith({
       model: 'hy3',
+      thinking: { type: 'disabled' },
       messages: [{ role: 'user', content: '你好' }],
       auth: {
         mode: 'cloudbase-sdk',
@@ -91,5 +91,51 @@ describe('CloudBaseAiClient', () => {
       auth: { mode: 'gateway', apiKey: 'vision-key' },
     });
     expect(client.visionModel).toBe('glm-4.6v');
+  });
+});
+
+describe('text response latency policy', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('disables Hy3 reasoning for everyday chat, with an explicit opt-in for deeper answers', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ choices: [{ message: { content: '收到' } }] }), {
+          status: 200,
+        }),
+    );
+    const client = new CloudBaseAiClient({
+      baseUrl: 'https://ai.example.test',
+      apiKey: 'test-key',
+      textModel: 'hy3',
+      fetcher,
+    });
+    await client.generateText([{ role: 'user', content: '你好' }]);
+    expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({
+      thinking: { type: 'disabled' },
+    });
+    vi.stubEnv('CLOUDBASE_AI_TEXT_THINKING', 'enabled');
+    await client.generateText([{ role: 'user', content: '你好' }]);
+    expect(JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body))).toMatchObject({
+      thinking: { type: 'enabled' },
+    });
+  });
+
+  it('does not send Hy3-only parameters to other text models or vision requests', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ choices: [{ message: { content: '收到' } }] }), {
+          status: 200,
+        }),
+    );
+    const client = new CloudBaseAiClient({
+      baseUrl: 'https://ai.example.test',
+      apiKey: 'test-key',
+      textModel: 'another-model',
+      fetcher,
+    });
+    await client.generateText([{ role: 'user', content: '你好' }]);
+    await client.analyzeImage({ dataUrl: 'data:image/png;base64,test', prompt: '识别菜品' });
+    for (const call of fetcher.mock.calls)
+      expect(JSON.parse(String(call[1]?.body))).not.toHaveProperty('thinking');
   });
 });

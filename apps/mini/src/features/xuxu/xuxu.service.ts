@@ -8,5 +8,5 @@ export type XuxuReply = {
 };
 
 export function chatWithXuxu(messages: XuxuApiMessage[]) {
-  return createMiniApiClient().post<XuxuReply>('/xuxu/chat', { messages });
+  return createMiniApiClient().post<XuxuReply>('/xuxu/chat', { messages: messages.slice(-12) });
 }

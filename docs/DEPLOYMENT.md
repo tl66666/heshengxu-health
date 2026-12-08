@@ -14,7 +14,7 @@
 | API 镜像 | GitHub Container Registry 公共镜像 |
 | 素材 CDN | https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com/heban |
 
-当前 API 使用 0.5 CPU、1 GiB 内存，最小实例 0，最大实例 2。容器启动时执行 Prisma 迁移，健康检查为 /health。
+原部署记录为 0.5 CPU、1 GiB 内存，最小实例 0，最大实例 2；实际运行配置应登录 Azure 后重新核对。容器启动时执行 Prisma 迁移，健康检查为 /health。
 
 ## 服务边界
 
@@ -96,3 +96,26 @@ Azure 更新镜像后等待新修订版就绪，再执行：
 - 发布记录包含客户端版本、API 镜像标签、迁移编号和素材域名。
 - 回滚 API 时先切换到上一版镜像，再评估数据库迁移兼容性。
 - 不通过删除生产数据来回滚应用版本。
+
+
+## 2026-12-08 图片与序序响应排查
+
+- 生产 CDN 的十张原关键图片均返回 HTTP 200，包括头像、水滴、运动、首页插画和杯子。带微信 Referer 的水滴原图完整下载为 517,210 bytes，本机约 0.62 秒；这不能替代真机网络日志，但未发现资源过期。
+- 本地缓存可能被微信清理，而此前保存的路径映射仍会被直接使用。客户端现会检查文件是否存在、失效时回退 CDN、容忍缓存下载失败并退避重试；只更新图片缓存索引，不清空健康记录。
+- 资源缓存此前忽略 VITE_MINI_ASSET_BASE_URL，现与构建配置统一。首启预热仅保留四张共用素材（约 2.8 MB），其余按页面首次渲染加载；原来十张合计约 13.1 MB。原始素材保留。
+- Hy3 日常聊天默认传 thinking.type=disabled；需要恢复推理时在服务端设置 CLOUDBASE_AI_TEXT_THINKING=enabled。视觉识别及其他模型不传该参数。同一句合成测试，生产模型网关默认调用约 5.43 秒，关闭推理约 2.06 秒；这是单组直连测试，不是小程序完整链路或 P95。编译后的客户端另一次短回复测试约 1.66 秒。
+- 小程序发往聊天接口的上下文收束为最近十二条，与服务端处理窗口一致，避免长会话超过 DTO 二十条上限。
+
+### 真机配置核对
+
+在微信公众平台的开发管理 → 开发设置 → 服务器域名中核对实际线上配置；开发者工具的“不校验合法域名”不能替代真机配置。
+
+- downloadFile 合法域名应包含 https://tl-d2ghzbl1p09ccaae3-1474520495.tcloudbaseapp.com （填写域名，不带 /heban 路径）。
+- request 合法域名应包含 https://api-heshengxu-prod.yellowsky-5fa044e1.eastasia.azurecontainerapps.io 。
+- 若真机报 url not in domain list，应先完成对应域名配置，再重新启动小程序验证；不要通过清空全部小程序数据修复图片问题。
+
+配置依据：[CloudBase downloadFile 域名指引](https://docs.cloudbase.net/lowcode/practices/miniapp-guide/downloadfile-guide)。模型参数依据：[腾讯云深度思考参数](https://cloud.tencent.com/document/product/1823/131208)、[CloudBase SDK 参数透传](https://docs.cloudbase.net/ai/sdk-reference/api)。
+
+### 本次发布边界
+
+当前本机 Azure CLI 返回 Please run az login，尚不能读取生产实例配置、日志或更新修订版。源代码和本地构建验证通过不代表线上已经生效。先完成 az login，再将本次提交生成的不可变 API 镜像标签更新到 api-heshengxu-prod，并重新测量真实鉴权请求；小程序客户端需上传更新构建。
