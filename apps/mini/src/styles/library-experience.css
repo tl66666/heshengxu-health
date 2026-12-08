@@ -734,7 +734,7 @@
 }
 .page.sleep-page .hero .art-stage,
 .page.mood-page .intro .art-stage {
-  height: 350rpx !important;
+  height: 440rpx !important;
   min-height: 0 !important;
   overflow: hidden !important;
 }
@@ -742,8 +742,14 @@
 .page.mood-page .intro .art-stage image {
   width: 100% !important;
   height: 100% !important;
-  object-fit: contain !important;
+  object-fit: cover !important;
   transform: none !important;
+}
+.page.mood-page .intro .art-stage image {
+  object-position: center 22% !important;
+}
+.page.sleep-page .hero .art-stage image {
+  object-position: center 68% !important;
 }
 .page.sleep-page .hero .hero-copy,
 .page.mood-page .intro .intro-copy {
@@ -784,8 +790,8 @@
   line-height: normal;
 }
 .page.activity-page .hero-image {
-  height: 350rpx;
-  object-fit: contain;
+  height: 440rpx;
+  object-fit: cover;
   object-position: center;
 }
 .page.activity-page .hero-visual::after {

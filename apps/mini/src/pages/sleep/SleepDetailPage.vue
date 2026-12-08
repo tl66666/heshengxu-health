@@ -3,7 +3,7 @@
     <AppNavBar title="睡眠记录" route="/pages/sleep/SleepDetailPage" /><view class="detail-date-chip">{{ dateLabel }}</view>
     <view class="hero"
       ><view class="art-stage"
-        ><image src="/static/illustrations/program-sleep.png" mode="aspectFit" /></view
+        ><image src="/static/illustrations/program-sleep.png" mode="aspectFill" /></view
       ><view class="hero-copy"
         ><text>把昨晚的安稳，留给今天</text><text>序序会帮你把作息和梦境轻轻收好</text></view
       ></view

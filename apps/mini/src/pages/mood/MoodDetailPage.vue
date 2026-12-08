@@ -3,7 +3,7 @@
     <AppNavBar title="心情记录" route="/pages/mood/MoodDetailPage" /><view class="detail-date-chip">{{ dateLabel }}</view>
     <view class="intro"
       ><view class="art-stage"
-        ><image src="/static/illustrations/program-mood-crop.png" mode="aspectFit" /></view
+        ><image src="/static/illustrations/program-mood-crop.png" mode="aspectFill" /></view
       ><view class="intro-copy"
         ><text>给今天的心情留一页</text><text>不用解释得很完整，先把此刻收好</text></view
       ></view
@@ -20,6 +20,7 @@
           v-for="item in options"
           :key="item.value"
           :class="['mood-choice', item.value, { selected: tone === item.value }]"
+          :aria-pressed="tone === item.value"
           @tap="tone = item.value"
         >
           <view class="mood-dot" />{{ item.label }}
@@ -232,11 +233,12 @@ onShow(() => {
 }
 .mood-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12rpx;
   margin-top: 18rpx;
 }
 .mood-choice {
+  grid-column: span 2;
   min-height: 68rpx;
   display: flex;
   align-items: center;
@@ -247,6 +249,9 @@ onShow(() => {
   color: #82909b;
   background: #fff;
   font-size: 20rpx;
+}
+.mood-choice:nth-child(n + 4) {
+  grid-column: span 3;
 }
 .mood-choice.selected {
   color: #637dbd;
@@ -281,6 +286,7 @@ onShow(() => {
 }
 .note {
   width: 100%;
+  height: 240rpx;
   min-height: 190rpx;
   box-sizing: border-box;
   margin-top: 16rpx;
@@ -423,7 +429,7 @@ onShow(() => {
 .intro-copy text:last-child {
   margin-top: 8rpx;
   color: #989b90;
-  font-size: 19rpx;
+  font-size: 23rpx;
 }
 .section {
   margin-top: 16rpx;
@@ -435,23 +441,23 @@ onShow(() => {
 }
 .section-title {
   color: #526157;
-  font-size: 25rpx;
+  font-size: 28rpx;
 }
 .section-sub {
   color: #a09f95;
-  font-size: 18rpx;
+  font-size: 23rpx;
 }
 .mood-grid {
   gap: 10rpx;
   margin-top: 16rpx;
 }
 .mood-choice {
-  min-height: 64rpx;
+  min-height: 88rpx;
   border-color: #e4e3da;
   border-radius: 14rpx;
   color: #81877f;
   background: #fdfcf8;
-  font-size: 19rpx;
+  font-size: 26rpx;
 }
 .mood-choice.selected {
   border-color: #a2bca5;
@@ -484,11 +490,11 @@ onShow(() => {
   border-radius: 14rpx;
   background: #fdfcf8;
   color: #59675d;
-  font-size: 19rpx;
+  font-size: 26rpx;
 }
 .count {
   color: #aaa99f;
-  font-size: 17rpx;
+  font-size: 22rpx;
 }
 .save {
   height: 78rpx;
