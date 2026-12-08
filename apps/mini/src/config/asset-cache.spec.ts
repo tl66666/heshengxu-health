@@ -10,6 +10,7 @@ import {
 describe('persistent remote asset cache', () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
+    vi.stubEnv('VITE_MINI_ASSET_BASE_URL', '');
     resetAssetCacheForTests();
     vi.stubGlobal('uni', {
       getStorageSync: vi.fn(() => ({})),
@@ -62,6 +63,7 @@ describe('persistent remote asset cache', () => {
 describe('asset cache recovery', () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
+    vi.stubEnv('VITE_MINI_ASSET_BASE_URL', '');
     resetAssetCacheForTests();
   });
 
