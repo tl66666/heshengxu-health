@@ -10,7 +10,7 @@ describe('sleep detail page', () => {
     expect(source).not.toContain('<view class="nav"');
   });
 
-  it('fills the sleep illustration banner without side bars', () => {
-    expect(source).toMatch(/src="\/static\/illustrations\/program-sleep\.png"\s+mode="aspectFill"/);
+  it('shows the complete sleep illustration at its natural aspect ratio', () => {
+    expect(source).toMatch(/src="\/static\/illustrations\/program-sleep\.png"\s+mode="widthFix"/);
   });
 });

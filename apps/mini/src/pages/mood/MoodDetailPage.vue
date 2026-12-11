@@ -3,7 +3,7 @@
     <AppNavBar title="心情记录" route="/pages/mood/MoodDetailPage" /><view class="detail-date-chip">{{ dateLabel }}</view>
     <view class="intro"
       ><view class="art-stage"
-        ><image src="/static/illustrations/program-mood-crop.png" mode="aspectFill" /></view
+        ><image src="/static/illustrations/program-mood.png" mode="widthFix" /></view
       ><view class="intro-copy"
         ><text>给今天的心情留一页</text><text>不用解释得很完整，先把此刻收好</text></view
       ></view

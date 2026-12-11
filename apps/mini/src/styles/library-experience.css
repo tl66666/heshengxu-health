@@ -734,22 +734,17 @@
 }
 .page.sleep-page .hero .art-stage,
 .page.mood-page .intro .art-stage {
-  height: 440rpx !important;
+  height: auto !important;
   min-height: 0 !important;
-  overflow: hidden !important;
+  line-height: 0;
 }
 .page.sleep-page .hero .art-stage image,
 .page.mood-page .intro .art-stage image {
   width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+  display: block !important;
+  height: auto !important;
+  object-fit: contain !important;
   transform: none !important;
-}
-.page.mood-page .intro .art-stage image {
-  object-position: center 22% !important;
-}
-.page.sleep-page .hero .art-stage image {
-  object-position: center 68% !important;
 }
 .page.sleep-page .hero .hero-copy,
 .page.mood-page .intro .intro-copy {
@@ -790,8 +785,10 @@
   line-height: normal;
 }
 .page.activity-page .hero-image {
-  height: 440rpx;
-  object-fit: cover;
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
   object-position: center;
 }
 .page.activity-page .hero-visual::after {

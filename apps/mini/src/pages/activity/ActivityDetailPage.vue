@@ -6,7 +6,7 @@
     >
     <view class="hero">
       <view class="hero-visual">
-        <image class="hero-image" src="/static/illustrations/hero.jpg" mode="aspectFill" />
+        <image class="hero-image" src="/static/illustrations/hero.jpg" mode="widthFix" />
         <view class="hero-overlay-copy">
           <text class="hero-kicker">今天也为自己动一动</text>
           <view class="hero-total">
