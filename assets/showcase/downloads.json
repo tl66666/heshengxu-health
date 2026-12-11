@@ -3,10 +3,14 @@
     "file": "heshengxu-android.apk",
     "version": "0.1.0",
     "versionCode": 100,
-    "sha256": "92CCA36E6FD91B74700F4A6BFC0B51E4CFCE999D4BB5CCC40E9FA7F697FE2766",
-    "updatedAt": "2026-10-16",
+    "sha256": "A43DF3A8F0710E45B4782F0A6DF31A714465F309EF054A395DFCFEDE56F55498",
+    "updatedAt": "2026-12-11",
     "name": "和生序",
-    "sizeBytes": 15745656,
-    "notes": ["恢复喝水页大杯子与水位的正常比例。"]
+    "sizeBytes": 15753848,
+    "notes": [
+      "插画与食物照片完整显示，优化详情页排版。",
+      "完善聊天重试、相机压缩和识别确认流程。",
+      "修复旧饮食入口、部分图标及营养单位显示。"
+    ]
   }
 }
