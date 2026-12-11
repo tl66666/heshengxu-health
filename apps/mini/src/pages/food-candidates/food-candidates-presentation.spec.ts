@@ -3,8 +3,7 @@ import foodCandidatesPageSource from './FoodCandidatesPage.vue?raw';
 
 describe('food candidates presentation', () => {
   it('keeps the complete meal photo visible above a stable result summary', () => {
-    expect(foodCandidatesPageSource).toContain('class="preview-img"');
-    expect(foodCandidatesPageSource).toContain('mode="aspectFit"');
+    expect(foodCandidatesPageSource).toContain('<CompletePhoto :src="imagePath"');
     expect(foodCandidatesPageSource).toContain('class="result-heading"');
   });
 

@@ -2,7 +2,7 @@
   <view class="chat-shell">
     <view class="chat-head">
       <view class="avatar-frame">
-        <image class="chat-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image class="chat-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
       </view>
       <view class="chat-head-copy">
         <view class="chat-title-row">
@@ -27,26 +27,26 @@
     <scroll-view class="messages" scroll-y :scroll-into-view="scrollTarget" :scroll-top="scrollTop" @keyboardheightchange="handleKeyboardHeight">
       <view v-if="!messages.length && !typing" class="empty-chat">
         <view class="empty-medallion">
-          <image class="empty-illustration" src="/static/illustrations/xuxu-record-reminder.png" mode="aspectFill" />
+          <image class="empty-illustration" src="/static/illustrations/xuxu-record-reminder.png" mode="aspectFit" />
         </view>
         <text class="empty-kicker">今天也和序序说说吧</text>
         <text class="empty-title">从一个小问题开始，照顾好自己</text>
         <text class="empty-copy">饮食、睡眠、喝水和活动，都可以慢慢记录。</text>
       </view>
       <view v-for="message in messages" :id="message.id" :key="message.id" :class="['message', message.role, { 'message-error': message.id.startsWith('assistant-error') }]">
-        <image v-if="message.role === 'assistant'" class="message-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image v-if="message.role === 'assistant'" class="message-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         <view class="message-body">
           <text v-if="message.role === 'assistant'" class="message-label">序序</text>
           <text class="message-text">{{ message.text }}</text>
           <button v-if="message.sourceTitle === '需要登录'" class="retry-message login-message" @tap="openLogin">
             {{ isAppRuntime() ? '去登录' : '重新微信授权' }}
           </button>
-          <button v-if="message.id.startsWith('assistant-error') && message.sourceTitle !== '需要登录'" class="retry-message" @tap="retryLast">再试一次</button>
+          <button v-if="message.id.startsWith('assistant-error') && message.sourceTitle !== '需要登录' && connectionState === 'retry' && message.id === messages[messages.length - 1]?.id" class="retry-message" @tap="retryLast">再试一次</button>
           <view v-if="message.sourceTitle" class="source-card"><image src="/static/icons/svg/journal.svg" mode="aspectFit" /><text>参考 · {{ message.sourceTitle }}</text></view>
         </view>
       </view>
       <view v-if="typing" class="message assistant typing-row">
-        <image class="message-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image class="message-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         <view class="typing"><text /><text /><text /></view>
       </view>
       <view v-if="messages.length || typing" class="messages-spacer" />
@@ -72,9 +72,9 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { healthLoopState } from '../features/health-loop/health-loop.store.js';
-import { classifyXuxuError, createOfflineReply, createUserMessage, quickQuestions, type ChatMessage } from './xuxu-chat.js';
+import { classifyXuxuError, cloudChatMessages, createOfflineReply, createUserMessage, quickQuestions, type ChatMessage } from './xuxu-chat.js';
 import { chatWithXuxu } from '../features/xuxu/xuxu.service.js';
-import { ensureWechatSession, isAppRuntime, isSignedIn } from '../features/auth/auth-store.js';
+import { ensureAppSession, ensureWechatSession, isAppRuntime, isSignedIn } from '../features/auth/auth-store.js';
 
 const messages = ref<ChatMessage[]>([]);
 const draft = ref('');
@@ -88,13 +88,26 @@ const profileTags = computed(() => {
   return [today?.displayName || '新朋友', today?.activePlan?.kind === 'sleep' ? '睡眠与精力' : today?.activePlan ? '体重管理' : '从一个小目标开始'];
 });
 
-async function send(value: string) {
+async function send(value: string, retry = false) {
   const text = value.trim();
   if (!text || typing.value) return;
-  messages.value.push(createUserMessage(text));
+  typing.value = true;
+  connectionState.value = 'thinking';
+  try {
+    await sendMessage(text, retry);
+  } finally {
+    typing.value = false;
+  }
+}
+
+async function sendMessage(text: string, retry: boolean) {
+  if (!retry) messages.value.push(createUserMessage(text));
   draft.value = '';
   await scrollToLatest();
-  if (!isSignedIn()) await ensureWechatSession();
+  if (!isSignedIn()) {
+    if (isAppRuntime()) await ensureAppSession();
+    else await ensureWechatSession();
+  }
   if (!isSignedIn()) {
     messages.value.push({
       id: `assistant-error-${Date.now()}`,
@@ -106,11 +119,10 @@ async function send(value: string) {
     await scrollToLatest();
     return;
   }
-  typing.value = true;
   connectionState.value = 'thinking';
   await nextTick();
   try {
-    const result = await chatWithXuxu(messages.value.map((message) => ({ role: message.role, content: message.text })));
+    const result = await chatWithXuxu(cloudChatMessages(messages.value));
     messages.value.push({ id: `assistant-${Date.now()}`, role: 'assistant', text: result.message.content });
     connectionState.value = 'ready';
     await scrollToLatest();
@@ -133,8 +145,6 @@ async function send(value: string) {
     });
     connectionState.value = 'retry';
     await scrollToLatest();
-  } finally {
-    typing.value = false;
   }
 }
 
@@ -175,7 +185,7 @@ async function openLogin() {
   connectionState.value = 'ready';
   retryLast();
 }
-function retryLast() { const last = [...messages.value].reverse().find((message) => message.role === 'user'); if (last) send(last.text); }
+function retryLast() { const last = [...messages.value].reverse().find((message) => message.role === 'user'); if (last) send(last.text, true); }
 </script>
 
 <style scoped>

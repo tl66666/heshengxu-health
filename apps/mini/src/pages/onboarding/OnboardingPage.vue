@@ -19,7 +19,7 @@
             <image
               src="/static/illustrations/xuxu-avatar.png"
               class="xuxu-avatar"
-              mode="aspectFill"
+              mode="aspectFit"
             />
             <view class="bubble-content">
               <text class="bubble-greeting">你好，我是序序</text>

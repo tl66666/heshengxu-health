@@ -6,7 +6,7 @@
       <image
         class="camera-intro-art"
         src="/static/illustrations/home-companion-banner.png"
-        mode="aspectFill"
+        mode="widthFix"
       />
       <view class="camera-intro-copy">
         <text class="camera-kicker">序序相机</text>
@@ -26,7 +26,7 @@
 
     <!-- 图片预览 -->
     <view v-else class="image-preview card">
-      <image class="preview-img" :src="imagePath" mode="aspectFill" />
+      <CompletePhoto :src="imagePath" :max-height="640" />
       <button class="replace-btn" @tap="chooseImage">
         <image class="replace-icon" src="/static/icons/svg/camera.svg" mode="aspectFit" />
         <text class="replace-text">重新选择</text>
@@ -98,6 +98,8 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppNavBar from '../../components/AppNavBar.vue';
+import CompletePhoto from '../../components/CompletePhoto.vue';
+import { compressRecognitionImage } from '../../features/food/recognition-image.js';
 import {
   analyzeFoodImage,
   canStartRecognition,
@@ -114,6 +116,7 @@ const processing = ref(false);
 const error = ref('');
 const hasConsent = ref(false);
 const mealType = ref<MealType>('lunch');
+let imagePreparation: Promise<string> | undefined;
 
 const canRecognize = computed(() => 
   canStartRecognition(imagePath.value, hasConsent.value)
@@ -126,6 +129,7 @@ function formatFileSize(bytes: number): string {
 }
 
 function chooseImage() {
+  if (processing.value) return;
   uni.chooseImage({
     count: 1,
     sizeType: ['compressed'],
@@ -138,8 +142,9 @@ function chooseImage() {
       error.value = '';
       // Camera images can be several megabytes. Compress before Base64 upload
       // so App and WeChat stay below the API request limit.
-      compressForRecognition(sourcePath).then((compressedPath) => {
-        if (compressedPath && compressedPath !== sourcePath) imagePath.value = compressedPath;
+      imagePreparation = compressRecognitionImage(sourcePath);
+      imagePreparation.then((compressedPath) => {
+        if (imagePath.value === sourcePath && compressedPath) imagePath.value = compressedPath;
       });
     },
   });
@@ -154,7 +159,7 @@ function manualSearch() {
 }
 
 async function recognize() {
-  if (!canRecognize.value) return;
+  if (!canRecognize.value || processing.value) return;
   
   processing.value = true;
   error.value = '';
@@ -171,7 +176,7 @@ async function recognize() {
       return;
     }
     await grantFoodRecognitionConsent();
-    const uploadPath = await compressForRecognition(imagePath.value);
+    const uploadPath = await (imagePreparation ?? compressRecognitionImage(imagePath.value));
     if (uploadPath && uploadPath !== imagePath.value) imagePath.value = uploadPath;
     const contentType = imageContentType(uploadPath || imagePath.value);
     const imageBase64 = await readImageBase64(uploadPath || imagePath.value);
@@ -205,25 +210,6 @@ function recognitionErrorMessage(error: unknown) {
   if (/NETWORK|TIMEOUT|网络|超时/iu.test(message)) return '暂时没连上服务，请检查网络后重试';
   if (/recognition_failed|识别结果缺少/iu.test(message)) return '这张照片暂时没识别出清晰食物，请换一张光线更好的照片';
   return '暂时无法完成识别，请重试或改用食物库记录';
-}
-
-function compressForRecognition(path: string): Promise<string> {
-  return new Promise((resolve) => {
-    const compressor = (uni as unknown as {
-      compressImage?: (options: { src: string; quality?: number; compressedWidth?: number; success?: (result: { tempFilePath?: string }) => void; fail?: () => void }) => void;
-    }).compressImage;
-    if (!compressor) {
-      resolve(path);
-      return;
-    }
-    compressor({
-      src: path,
-      quality: 68,
-      compressedWidth: 1280,
-      success: (result) => resolve(result.tempFilePath || path),
-      fail: () => resolve(path),
-    });
-  });
 }
 
 onLoad((options) => {
@@ -271,17 +257,15 @@ onLoad((options) => {
   animation: fadeIn 0.4s ease 0.1s backwards;
 }
 .camera-intro-art {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
+  object-fit: contain;
 }
 .camera-intro-copy {
   position: relative;
   z-index: 1;
-  width: 54%;
-  min-width: 250rpx;
-  padding: 34rpx 0 30rpx 28rpx;
+  padding: 24rpx 28rpx 28rpx;
 }
 .camera-kicker,
 .camera-title,
@@ -369,13 +353,6 @@ onLoad((options) => {
   position: relative;
   padding: 24rpx;
   animation: fadeIn 0.4s ease 0.2s backwards;
-}
-
-.preview-img {
-  width: 100%;
-  height: 600rpx;
-  border-radius: 24rpx;
-  object-fit: cover;
 }
 
 .replace-btn {

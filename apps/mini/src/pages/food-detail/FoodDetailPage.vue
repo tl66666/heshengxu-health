@@ -58,7 +58,7 @@
           <view class="nutrition-bar">
             <view class="bar-header">
               <text class="bar-label">蛋白质</text>
-              <text class="bar-value">{{ formatNutrient(nutrition.proteinG) }}g</text>
+              <text class="bar-value">{{ formatNutrient(nutrition.proteinG) }}</text>
             </view>
             <view class="bar-track">
               <view class="bar-fill protein" :style="{ width: getProteinPercentage() + '%' }" />
@@ -68,7 +68,7 @@
           <view class="nutrition-bar">
             <view class="bar-header">
               <text class="bar-label">脂肪</text>
-              <text class="bar-value">{{ formatNutrient(nutrition.fatG) }}g</text>
+              <text class="bar-value">{{ formatNutrient(nutrition.fatG) }}</text>
             </view>
             <view class="bar-track">
               <view class="bar-fill fat" :style="{ width: getFatPercentage() + '%' }" />
@@ -78,7 +78,7 @@
           <view class="nutrition-bar">
             <view class="bar-header">
               <text class="bar-label">碳水化合物</text>
-              <text class="bar-value">{{ formatNutrient(nutrition.carbohydrateG) }}g</text>
+              <text class="bar-value">{{ formatNutrient(nutrition.carbohydrateG) }}</text>
             </view>
             <view class="bar-track">
               <view class="bar-fill carbs" :style="{ width: getCarbsPercentage() + '%' }" />
@@ -111,51 +111,51 @@
       </view>
 
       <!-- 详细营养成分 -->
-      <view v-if="nutrition" class="detailed-nutrition card">
+      <view v-if="nutrition && (hasMinerals || hasVitamins || hasOtherNutrients)" class="detailed-nutrition card">
         <view class="card-title">详细营养成分</view>
         <text class="card-subtitle">每 100g</text>
 
         <!-- 矿物质 -->
-        <view class="nutrient-section">
+        <view v-if="hasMinerals" class="nutrient-section">
           <view class="section-title">矿物质</view>
           <view class="nutrient-grid">
-            <view v-if="nutrition.sodiumMg" class="nutrient-item">
+            <view v-if="nutrition.sodiumMg != null" class="nutrient-item">
               <text class="nutrient-name">钠</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.sodiumMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.calciumMg" class="nutrient-item">
+            <view v-if="nutrition.calciumMg != null" class="nutrient-item">
               <text class="nutrient-name">钙</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.calciumMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.ironMg" class="nutrient-item">
+            <view v-if="nutrition.ironMg != null" class="nutrient-item">
               <text class="nutrient-name">铁</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.ironMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.potassiumMg" class="nutrient-item">
+            <view v-if="nutrition.potassiumMg != null" class="nutrient-item">
               <text class="nutrient-name">钾</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.potassiumMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.zincMg" class="nutrient-item">
+            <view v-if="nutrition.zincMg != null" class="nutrient-item">
               <text class="nutrient-name">锌</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.zincMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.seleniumUg" class="nutrient-item">
+            <view v-if="nutrition.seleniumUg != null" class="nutrient-item">
               <text class="nutrient-name">硒</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.seleniumUg, 'μg') }}</text>
             </view>
-            <view v-if="nutrition.magnesiumMg" class="nutrient-item">
+            <view v-if="nutrition.magnesiumMg != null" class="nutrient-item">
               <text class="nutrient-name">镁</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.magnesiumMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.copperMg" class="nutrient-item">
+            <view v-if="nutrition.copperMg != null" class="nutrient-item">
               <text class="nutrient-name">铜</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.copperMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.manganeseMg" class="nutrient-item">
+            <view v-if="nutrition.manganeseMg != null" class="nutrient-item">
               <text class="nutrient-name">锰</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.manganeseMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.phosphorusMg" class="nutrient-item">
+            <view v-if="nutrition.phosphorusMg != null" class="nutrient-item">
               <text class="nutrient-name">磷</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.phosphorusMg, 'mg') }}</text>
             </view>
@@ -163,38 +163,38 @@
         </view>
 
         <!-- 维生素 -->
-        <view class="nutrient-section">
+        <view v-if="hasVitamins" class="nutrient-section">
           <view class="section-title">维生素</view>
           <view class="nutrient-grid">
-            <view v-if="nutrition.vitaminAUg" class="nutrient-item">
+            <view v-if="nutrition.vitaminAUg != null" class="nutrient-item">
               <text class="nutrient-name">维生素A</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.vitaminAUg, 'μg') }}</text>
             </view>
-            <view v-if="nutrition.thiamineMg" class="nutrient-item">
+            <view v-if="nutrition.thiamineMg != null" class="nutrient-item">
               <text class="nutrient-name">维生素B1</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.thiamineMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.riboflavinMg" class="nutrient-item">
+            <view v-if="nutrition.riboflavinMg != null" class="nutrient-item">
               <text class="nutrient-name">维生素B2</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.riboflavinMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.vitaminB6Mg" class="nutrient-item">
+            <view v-if="nutrition.vitaminB6Mg != null" class="nutrient-item">
               <text class="nutrient-name">维生素B6</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.vitaminB6Mg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.vitaminCMg" class="nutrient-item">
+            <view v-if="nutrition.vitaminCMg != null" class="nutrient-item">
               <text class="nutrient-name">维生素C</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.vitaminCMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.vitaminEMg" class="nutrient-item">
+            <view v-if="nutrition.vitaminEMg != null" class="nutrient-item">
               <text class="nutrient-name">维生素E</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.vitaminEMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.niacinMg" class="nutrient-item">
+            <view v-if="nutrition.niacinMg != null" class="nutrient-item">
               <text class="nutrient-name">烟酸</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.niacinMg, 'mg') }}</text>
             </view>
-            <view v-if="nutrition.folateMcg" class="nutrient-item">
+            <view v-if="nutrition.folateMcg != null" class="nutrient-item">
               <text class="nutrient-name">叶酸</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.folateMcg, 'μg') }}</text>
             </view>
@@ -202,24 +202,24 @@
         </view>
 
         <!-- 其他成分 -->
-        <view class="nutrient-section">
+        <view v-if="hasOtherNutrients" class="nutrient-section">
           <view class="section-title">其他成分</view>
           <view class="nutrient-grid">
-            <view v-if="nutrition.dietaryFiberG" class="nutrient-item">
+            <view v-if="nutrition.dietaryFiberG != null" class="nutrient-item">
               <text class="nutrient-name">膳食纤维</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.dietaryFiberG, 'g') }}</text>
             </view>
-            <view v-if="nutrition.cholesterolMg" class="nutrient-item">
+            <view v-if="nutrition.cholesterolMg != null" class="nutrient-item">
               <text class="nutrient-name">胆固醇</text>
               <text class="nutrient-value">{{
                 formatNutrient(nutrition.cholesterolMg, 'mg')
               }}</text>
             </view>
-            <view v-if="nutrition.saturatedFatG" class="nutrient-item">
+            <view v-if="nutrition.saturatedFatG != null" class="nutrient-item">
               <text class="nutrient-name">饱和脂肪</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.saturatedFatG, 'g') }}</text>
             </view>
-            <view v-if="nutrition.sugarG" class="nutrient-item">
+            <view v-if="nutrition.sugarG != null" class="nutrient-item">
               <text class="nutrient-name">糖</text>
               <text class="nutrient-value">{{ formatNutrient(nutrition.sugarG, 'g') }}</text>
             </view>
@@ -257,6 +257,18 @@ const error = ref(false);
 const foodId = ref('');
 
 const nutrition = computed(() => food.value?.nutrition);
+const hasMinerals = computed(() => {
+  const n = nutrition.value;
+  return n && [n.sodiumMg, n.calciumMg, n.ironMg, n.potassiumMg, n.zincMg, n.seleniumUg, n.magnesiumMg, n.copperMg, n.manganeseMg, n.phosphorusMg].some(value => value != null);
+});
+const hasVitamins = computed(() => {
+  const n = nutrition.value;
+  return n && [n.vitaminAUg, n.thiamineMg, n.riboflavinMg, n.vitaminB6Mg, n.vitaminCMg, n.vitaminEMg, n.niacinMg, n.folateMcg].some(value => value != null);
+});
+const hasOtherNutrients = computed(() => {
+  const n = nutrition.value;
+  return n && [n.dietaryFiberG, n.cholesterolMg, n.saturatedFatG, n.sugarG].some(value => value != null);
+});
 
 const highlights = computed(() => {
   if (!nutrition.value) return [];

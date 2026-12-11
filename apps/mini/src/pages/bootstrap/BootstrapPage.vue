@@ -4,7 +4,7 @@
     <image
       class="bg-illustration"
       src="/static/illustrations/onboarding-guide-vertical.png"
-      mode="aspectFill"
+      mode="aspectFit"
     />
 
     <!-- 渐变遮罩：增强对比度 -->
@@ -14,7 +14,7 @@
     <view class="content-wrapper">
       <!-- 序序头像 + 品牌 -->
       <view class="brand-section hz-rise">
-        <image src="/static/illustrations/xuxu-avatar.png" class="xuxu-avatar" mode="aspectFill" />
+        <image src="/static/illustrations/xuxu-avatar.png" class="xuxu-avatar" mode="aspectFit" />
         <view class="brand-text">
           <text class="app-name">和生序</text>
           <text class="app-tagline">让健康回到自己的节律</text>

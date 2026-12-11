@@ -3,13 +3,13 @@
     <image
       class="auth-backdrop"
       src="/static/illustrations/onboarding-guide-vertical.png"
-      mode="aspectFill"
+      mode="aspectFit"
     />
     <view class="auth-wash" />
 
     <view class="auth-content">
       <view class="brand-lockup">
-        <image class="brand-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image class="brand-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         <view>
           <text class="brand-name">和生序</text>
           <text class="brand-caption">让每一份健康记录，都只属于你</text>

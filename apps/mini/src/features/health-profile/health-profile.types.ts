@@ -35,7 +35,7 @@ export const goalRoutes: Record<HealthGoal, string> = {
   weight_maintenance: '/pages/weight/WeightDetailPage?view=progress',
   muscle_gain: '/pages/activity/ActivityDetailPage',
   sleep: '/pages/sleep/SleepDetailPage',
-  energy: '/pages/food/FoodDetailPage',
+  energy: '/pages/food-summary/FoodSummaryPage',
   mood: '/pages/mood/MoodDetailPage',
 };
 

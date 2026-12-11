@@ -44,10 +44,10 @@ const dateLabel = `${now.getMonth() + 1} 月 ${now.getDate()} 日`;
 .hero-copy {
   position: relative;
   z-index: 1;
-  margin-top: -28rpx;
-  padding: 40rpx 26rpx 22rpx;
+  margin-top: 0;
+  padding: 22rpx 26rpx;
   border-radius: 24rpx 24rpx 0 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .78) 0%, #ffffff 42rpx);
+  background: #ffffff;
 }
 .eyebrow { display:block; color:#7f9c82; font-size:20rpx; }
 .title { display:block; margin-top:10rpx; color:#3e5d48; font-size:32rpx; font-weight:700; line-height:1.25; }

@@ -24,13 +24,13 @@
           <text class="bubble-text">{{ bubbleTip }}</text>
         </view>
         <button class="avatar-wrapper" aria-label="和序序聊聊" @tap="toXuxu">
-          <image class="avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+          <image class="avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         </button>
       </view>
     </view>
 
     <view v-if="loading" class="loading-state">
-      <image class="loading-art" src="/static/illustrations/onboarding-guide-vertical.png" mode="aspectFill" />
+      <image class="loading-art" src="/static/illustrations/onboarding-guide-vertical.png" mode="aspectFit" />
       <view class="loading-wash" />
       <view class="loading-copy">
         <text class="loading-title">让健康回到自己的节律</text>
@@ -171,7 +171,7 @@
                 :style="{ left: pt.x + 'rpx', top: pt.y + 'rpx' }"
               />
             </view>
-            <image v-else class="chart-icon" src="/static/icons/weight.jpg" mode="aspectFill" />
+            <image v-else class="chart-icon" src="/static/icons/weight.jpg" mode="aspectFit" />
           </view>
         </view>
       </view>
@@ -327,7 +327,7 @@
         <view class="sheet-handle" />
         <view class="wellness-head"><view><text class="wellness-title">{{ wellnessSheet === 'sleep' ? '记下昨晚的睡眠' : '记录此刻的心情' }}</text><text class="wellness-subtitle">{{ wellnessSheet === 'sleep' ? '不用完美，先留下真实感受' : '给今天的自己一个温柔标记' }}</text></view><button class="sheet-close" @tap="closeWellnessSheet">×</button></view>
         <template v-if="wellnessSheet === 'sleep'">
-          <image class="sleep-art" src="/static/illustrations/xuxu-sleep-reminder.png" mode="aspectFill" />
+          <CompletePhoto :src="$asset('/static/illustrations/xuxu-sleep-reminder.png')" :max-height="300" :max-width="360" />
           <text class="field-label">睡了多久</text>
           <view class="duration-field"><input v-model="sleepDurationDraft" type="number" placeholder="例如 450" /><text>分钟</text></view>
           <text class="field-label">睡眠质量</text>
@@ -371,6 +371,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { onHide, onShow } from '@dcloudio/uni-app';
 import MiniTabBar from '../../components/MiniTabBar.vue';
+import CompletePhoto from '../../components/CompletePhoto.vue';
 import { healthLoopState } from '../../features/health-loop/health-loop.store.js';
 import { createLocalWeightRecord, listLocalWeightRecords } from '../../features/weight/weight-records.local.js';
 import { deriveDailyExperience } from '../../features/health-loop/daily-experience.js';
@@ -1567,7 +1568,7 @@ image.camera-decoration {
   height: 184rpx;
   margin: 16rpx 0 8rpx;
   border-radius: 20rpx;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center 58%;
 }
 .field-label {

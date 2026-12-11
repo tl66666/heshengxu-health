@@ -5,6 +5,12 @@ export type ChatMessage = {
   sourceTitle?: string;
 };
 
+export function cloudChatMessages(messages: ChatMessage[]) {
+  return messages
+    .filter((message) => !message.id.startsWith('assistant-error') && message.text.trim())
+    .map((message) => ({ role: message.role, content: message.text }));
+}
+
 export const quickQuestions = [
   { id: 'sleep', label: '最近睡不好，怎么调整？' },
   { id: 'diet', label: '外卖怎么吃得更均衡？' },

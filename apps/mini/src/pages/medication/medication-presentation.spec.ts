@@ -9,10 +9,10 @@ describe('medication page presentation contracts', () => {
     expect(pageSource).not.toContain('@tap="openForm">＋</button>');
   });
 
-  it('shows the companion artwork as a readable three-by-two banner', () => {
+  it('shows the complete companion artwork without a fixed crop', () => {
     expect(pageSource).toContain('/static/illustrations/medication-companion-banner.png');
     expect(pageSource).toContain('class="companion-banner"');
-    expect(pageSource).toContain('aspect-ratio: 3 / 2');
+    expect(pageSource).toMatch(/src="\/static\/illustrations\/medication-companion-banner\.png"\s+mode="widthFix"/);
   });
 
   it('keeps real reminder editing and check-in actions intact', () => {

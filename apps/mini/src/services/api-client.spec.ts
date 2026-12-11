@@ -2,6 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { createApiClient } from './api-client.js';
 
 describe('createApiClient', () => {
+  it('handles gateway failures without exposing undefined request ids or crashing on HTML', async () => {
+    const client = createApiClient({
+      baseUrl: 'https://example.test',
+      request: async () => ({ statusCode: 503, data: { error: { code: 'SERVICE_UNAVAILABLE', message: '稍后重试' } } }) as never,
+    });
+    await expect(client.get('/xuxu/chat')).rejects.toThrow('SERVICE_UNAVAILABLE: 稍后重试');
+    const gateway = createApiClient({
+      baseUrl: 'https://example.test',
+      request: async () => ({ statusCode: 502, data: '<html>Bad Gateway</html>' }) as never,
+    });
+    await expect(gateway.get('/xuxu/chat')).rejects.toThrow('HTTP_502');
+  });
   it('keeps API error code and request id when a request fails', async () => {
     const client = createApiClient({
       baseUrl: 'https://example.test/api/v1',

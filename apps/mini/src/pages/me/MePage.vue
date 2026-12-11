@@ -4,7 +4,7 @@
 
     <button class="profile-summary" @tap="openProfile">
       <view class="avatar-ring" @tap.stop="changeAvatar">
-        <image class="avatar-img" :src="userAvatar" mode="aspectFill" />
+        <image class="avatar-img" :src="userAvatar" mode="aspectFit" />
         <view class="avatar-badge">
           <image class="avatar-badge-icon" src="/static/icons/svg/camera.svg" mode="aspectFit" />
         </view>
@@ -284,7 +284,7 @@ onShow(() => {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .avatar-badge {
   position: absolute;

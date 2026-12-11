@@ -20,7 +20,7 @@
           ><image
             class="banner-art"
             src="/static/illustrations/weekly-insight-banner.png"
-            mode="aspectFit"
+            mode="widthFix"
           /><view class="banner-wash" /><view class="banner-copy"
             ><text class="banner-days"
               ><text class="days-num">{{ review.coverage.recordedDayCount }}</text
@@ -158,13 +158,13 @@ onLoad(load);
   background: #fffdf5;
 }
 .banner-art {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
+  height: auto;
 }
 /* 右侧浅色留白区上的文字保护层，镜像 IllustratedHero 的处理方式 */
 .banner-wash {
+  display: none;
   position: absolute;
   inset: 0;
   background: linear-gradient(

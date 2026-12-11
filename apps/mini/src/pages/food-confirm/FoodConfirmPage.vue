@@ -17,7 +17,7 @@
     </view>
     <template v-else-if="food">
       <view v-if="imagePath" class="photo-hero">
-        <image class="food-photo" :src="imagePath" mode="aspectFit" />
+        <CompletePhoto :src="imagePath" :max-height="480" />
         <text class="photo-caption">照片仅用于本次识别确认</text>
       </view>
 
@@ -96,6 +96,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppNavBar from '../../components/AppNavBar.vue';
+import CompletePhoto from '../../components/CompletePhoto.vue';
 import { createMealEntry, getFoodById, replaceMealEntry, userFoodToSearchItem } from '../../features/food/food.service.js';
 import {
   confirmRecognition,
@@ -251,9 +252,8 @@ button::after { border: 0; }
 .state-actions button { display: flex; align-items: center; justify-content: center; height: 78rpx; border-radius: 18rpx; font-size: 23rpx; line-height: 1; }
 .state-secondary { border: 1rpx solid #dce5dd; color: #587062; background: #f7faf6; }
 .state-primary { color: #fff; background: #71977e; box-shadow: 0 10rpx 24rpx rgba(72,111,83,.18); }
-.photo-hero { position: relative; height: 330rpx; margin-top: 8rpx; overflow: hidden; border: 1rpx solid #ece5da; border-radius: 24rpx; background: #f7f0e7; }
-.food-photo { width: 100%; height: 100%; }
-.photo-caption { position: absolute; right: 16rpx; bottom: 14rpx; padding: 8rpx 14rpx; border-radius: 999rpx; color: #77736c; background: rgba(255,253,249,.88); font-size: 17rpx; }
+.photo-hero { position: relative; height: auto; margin-top: 8rpx; }
+.photo-caption { display: block; margin-top: 12rpx; text-align: center; color: #77736c; font-size: 22rpx; line-height: 1.5; }
 .identity-section, .portion-section, .components-section, .meal-section, .note-section { padding: 30rpx 4rpx; border-bottom: 1rpx solid #eee9e1; }
 .field-label { display: block; margin-bottom: 14rpx; color: #66766c; font-size: 20rpx; }
 .name-input { width: 100%; height: 76rpx; box-sizing: border-box; padding: 0 18rpx; border: 1rpx solid #e3e5de; border-radius: 16rpx; color: #263c30; background: #fff; font-size: 30rpx; font-weight: 700; }

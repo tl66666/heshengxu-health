@@ -18,7 +18,7 @@
       @tap="switchTab(xuxu.path)"
     >
       <view class="xuxu-orbit">
-        <image class="xuxu-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image class="xuxu-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
       </view>
       <text class="tab-label">序序</text>
     </button>

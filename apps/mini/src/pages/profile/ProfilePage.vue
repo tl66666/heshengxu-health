@@ -22,7 +22,7 @@
 
       <view class="profile-summary">
         <view class="initial-avatar"
-          ><image src="/static/illustrations/default-user-avatar.png" mode="aspectFill" /></view
+          ><image src="/static/illustrations/default-user-avatar.png" mode="aspectFit" /></view
         >
         <view class="identity-copy">
           <text class="name">{{ profile.displayName || '健康管理者' }}</text>
@@ -224,7 +224,7 @@ onShow(load);
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .identity-copy {
   flex: 1;

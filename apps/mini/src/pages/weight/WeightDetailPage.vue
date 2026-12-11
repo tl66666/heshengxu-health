@@ -6,7 +6,7 @@
       <image
         class="hero-art"
         src="/static/illustrations/weight-weighing-scene.png"
-        mode="aspectFill"
+        mode="widthFix"
       />
       <view class="hero-wash" />
       <view class="hero-copy">
@@ -183,7 +183,7 @@
         </view>
       </view>
       <view v-if="hasTrendComparison" class="insight-strip">
-        <image src="/static/illustrations/xuxu-avatar.png" mode="aspectFill" />
+        <image src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         <text>{{ insightText }}</text>
       </view>
       <view v-if="hasTrendData && !hasTrendComparison" class="trend-single">
@@ -2708,9 +2708,11 @@ onShow(loadWeightData);
 </style>
 
 <style scoped>
-/* Hero art redesign: preserve the character while giving the illustration its own visual lane. */
+/* Keep the complete scene above a separate row of readable weight statistics. */
 .hero-wrap {
-  height: calc(100vw - 56rpx) !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  height: auto !important;
   min-height: 0 !important;
   margin-top: 18rpx !important;
   border-color: #d7e5db !important;
@@ -2719,20 +2721,20 @@ onShow(loadWeightData);
   box-shadow: 0 8rpx 22rpx rgba(31, 67, 48, 0.07) !important;
 }
 .hero-art {
-  position: absolute !important;
-  top: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  left: auto !important;
+  position: relative !important;
+  inset: auto !important;
+  grid-column: 1 / -1;
+  display: block;
   width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
+  height: auto !important;
+  object-fit: contain !important;
   object-position: center center !important;
   filter: saturate(1.08) contrast(1.04) brightness(1.01) !important;
   opacity: 1 !important;
   mix-blend-mode: normal !important;
 }
 .hero-wash {
+  display: none !important;
   top: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
@@ -2745,9 +2747,10 @@ onShow(loadWeightData);
   ) !important;
 }
 .hero-copy {
-  top: 28rpx !important;
-  left: 22rpx !important;
-  width: 43% !important;
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  width: auto !important;
   padding: 18rpx 18rpx !important;
   border: 1rpx solid rgba(255, 255, 255, 0.88) !important;
   border-radius: 16rpx !important;
@@ -2774,9 +2777,12 @@ onShow(loadWeightData);
   font-size: 19rpx !important;
 }
 .hero-bubble {
+  position: relative !important;
+  align-self: center;
+  margin: 16rpx;
   z-index: 3 !important;
-  top: 20rpx !important;
-  right: 18rpx !important;
+  top: auto !important;
+  right: auto !important;
   padding: 12rpx 16rpx !important;
   border-color: #d5e4d9 !important;
   border-radius: 14rpx !important;

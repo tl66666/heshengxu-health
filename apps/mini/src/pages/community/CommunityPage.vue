@@ -115,6 +115,7 @@ const previews = [
 }
 /* 图片底部渐隐进画布，文字区与图自然衔接 */
 .hero-fade {
+  display: none;
   position: absolute;
   right: 0;
   bottom: 0;

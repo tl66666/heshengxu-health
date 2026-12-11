@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyXuxuError,
+  cloudChatMessages,
   createRuleReply,
   createUserMessage,
   quickQuestions,
@@ -8,6 +9,16 @@ import {
 } from './xuxu-chat.js';
 
 describe('Xuxu chat contracts', () => {
+  it('does not feed a failed local fallback into the next cloud request', () => {
+    expect(cloudChatMessages([
+      { id: 'user-1', role: 'user', text: '怎么调整睡眠？' },
+      { id: 'assistant-error-1', role: 'assistant', text: '网络断开，本地建议' },
+      { id: 'assistant-2', role: 'assistant', text: '固定起床时间' },
+    ])).toEqual([
+      { role: 'user', content: '怎么调整睡眠？' },
+      { role: 'assistant', content: '固定起床时间' },
+    ]);
+  });
   it('provides demo-led quick questions', () => {
     expect(quickQuestions.map((item) => item.id)).toEqual(['sleep', 'diet', 'activity', 'water']);
     expect(quickQuestions.some((item) => /症状/.test(item.label))).toBe(false);

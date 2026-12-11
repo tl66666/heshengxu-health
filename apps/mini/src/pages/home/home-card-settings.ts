@@ -1,4 +1,5 @@
 import { userStorageKey } from '../../features/auth/user-storage.js';
+import { versionEntryScene } from '../../features/version-answer/art.js';
 export type ProfileSex = 'male' | 'female' | 'unspecified';
 
 export const HOME_CARD_DEFINITIONS = [
@@ -41,7 +42,7 @@ export const HOME_CARD_DEFINITIONS = [
     id: 'version-answer',
     title: '版本答案',
     description: '薄肌、饮水、AI 实践与生活指南',
-    icon: '/static/illustrations/lean-muscle-v2/training-scene.png',
+    icon: versionEntryScene,
     group: '生活节律',
   },
   {

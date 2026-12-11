@@ -455,7 +455,7 @@ onShow(() => {
   display: block !important;
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
   object-position: center center !important;
   opacity: 1 !important;
   mix-blend-mode: normal !important;

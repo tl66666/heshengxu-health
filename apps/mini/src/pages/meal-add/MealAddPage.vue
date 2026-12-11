@@ -93,7 +93,7 @@
         <view v-for="food in foods" :key="food.id" class="food-item">
           <!-- 左侧图片 -->
           <view class="food-pic">
-            <image v-if="food.imageUrl" :src="food.imageUrl" class="food-img" mode="aspectFill" />
+            <image v-if="food.imageUrl" :src="food.imageUrl" class="food-img" mode="aspectFit" />
             <image
               v-else
               class="food-img food-img--icon"

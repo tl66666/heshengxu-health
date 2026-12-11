@@ -10,8 +10,8 @@
 
     <template v-else-if="job">
       <view v-if="imagePath" class="photo-stage">
-        <image class="preview-img" :src="imagePath" mode="aspectFit" />
-        <view class="photo-status"><view class="status-dot" /><text>已完成识别</text></view>
+        <CompletePhoto :src="imagePath" :max-height="560" />
+        <view class="photo-status" :class="{ 'photo-status--retry': !job.candidates.length || job.status === 'failed' }"><view class="status-dot" /><text>{{ job.candidates.length && job.status !== 'failed' ? '已完成识别' : '未识别出清晰食物' }}</text></view>
       </view>
 
       <view v-if="job.status === 'failed' || !job.candidates.length" class="empty-state">
@@ -96,6 +96,7 @@
 import { computed, ref } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppNavBar from '../../components/AppNavBar.vue';
+import CompletePhoto from '../../components/CompletePhoto.vue';
 import {
   defaultRecognitionCandidateId,
   loadRecognitionJob,
@@ -200,19 +201,16 @@ button::after { border: 0; }
 .photo-stage {
   position: relative;
   width: 100%;
-  height: 410rpx;
+  height: auto;
   margin-top: 8rpx;
   overflow: hidden;
-  border: 1rpx solid #ece6dc;
+  border: 0;
   border-radius: 24rpx;
-  background: #f7f1e8;
-  box-shadow: 0 16rpx 42rpx rgba(68, 73, 63, .08);
+  background: transparent;
 }
-.preview-img { width: 100%; height: 100%; }
 .photo-status {
-  position: absolute;
-  right: 18rpx;
-  bottom: 18rpx;
+  width: fit-content;
+  margin: 14rpx auto 0;
   display: flex;
   align-items: center;
   gap: 9rpx;
@@ -226,6 +224,8 @@ button::after { border: 0; }
   backdrop-filter: blur(14px);
 }
 .status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #7fad8e; box-shadow: 0 0 0 5rpx rgba(127,173,142,.16); }
+.photo-status--retry { color: #967442; }
+.photo-status--retry .status-dot { background: #c39a5a; box-shadow: none; }
 .result-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24rpx; padding: 38rpx 6rpx 22rpx; }
 .heading-copy { min-width: 0; }
 .heading-copy { flex: 1; }
