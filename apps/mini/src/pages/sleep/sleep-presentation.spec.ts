@@ -6,8 +6,11 @@ describe('sleep detail page', () => {
     expect(source).toContain('起床时间');
     expect(source).toContain('sleepDuration');
     expect(source).toContain('梦');
-    expect(source).toContain('mode="aspectFit"');
     expect(source).toContain('<AppNavBar title="睡眠记录"');
     expect(source).not.toContain('<view class="nav"');
+  });
+
+  it('fills the sleep illustration banner without side bars', () => {
+    expect(source).toMatch(/src="\/static\/illustrations\/program-sleep\.png"\s+mode="aspectFill"/);
   });
 });
