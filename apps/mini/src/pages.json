@@ -102,6 +102,10 @@
       "style": { "navigationStyle": "custom", "navigationBarTitleText": "社区" }
     },
     {
+      "path": "pages/community/PracticeDetailPage",
+      "style": { "navigationStyle": "custom", "navigationBarTitleText": "生活练习" }
+    },
+    {
       "path": "pages/me/MePage",
       "style": { "navigationBarTitleText": "我的" }
     },

@@ -9,9 +9,9 @@
           <text class="chat-name">序序</text>
           <view :class="['status-chip', `status-${connectionState}`]"><view class="status-dot" />{{ connectionStatusLabel }}</view>
         </view>
-        <text class="chat-status">你的日常健康陪伴</text>
+        <text class="chat-status">AI 日常生活助手</text>
       </view>
-      <text class="head-mark">陪伴</text>
+      <button class="chat-info-button" @tap="showAiInfo" aria-label="序序 AI 使用说明">说明</button>
     </view>
 
     <view class="chat-profile">
@@ -36,8 +36,8 @@
       <view v-for="message in messages" :id="message.id" :key="message.id" :class="['message', message.role, { 'message-error': message.id.startsWith('assistant-error') }]">
         <image v-if="message.role === 'assistant'" class="message-avatar" src="/static/illustrations/xuxu-avatar.png" mode="aspectFit" />
         <view class="message-body">
-          <text v-if="message.role === 'assistant'" class="message-label">序序</text>
-          <text class="message-text">{{ message.text }}</text>
+          <text v-if="message.role === 'assistant' && message.id.startsWith('assistant-error')" class="message-label">本地提示 · 可重试</text>
+          <text class="message-text" selectable>{{ message.text }}</text>
           <button v-if="message.sourceTitle === '需要登录'" class="retry-message login-message" @tap="openLogin">
             {{ isAppRuntime() ? '去登录' : '重新微信授权' }}
           </button>
@@ -60,11 +60,11 @@
       </scroll-view>
 
       <view class="composer">
-        <button class="icon-button" aria-label="语音输入" @tap="voiceNotice"><image src="/static/icons/svg/mic.svg" mode="aspectFit" /></button>
+        <button class="icon-button" aria-label="输入帮助" @tap="inputHelp"><image src="/static/icons/svg/journal.svg" mode="aspectFit" /></button>
         <input v-model="draft" confirm-type="send" placeholder="输入你想聊的事…" @confirm="send(draft)" />
         <button class="send" :class="{ enabled: draft.trim() }" :disabled="!draft.trim() || typing" aria-label="发送" @tap="send(draft)"><image src="/static/icons/svg/send.svg" mode="aspectFit" /></button>
       </view>
-      <text class="disclaimer">序序提供健康管理与生活方式建议，不能替代医生诊疗。</text>
+      <text class="disclaimer">AI 内容仅供日常生活参考，请核对重要信息，不能替代医生诊疗。</text>
     </view>
   </view>
 </template>
@@ -87,6 +87,9 @@ const profileTags = computed(() => {
   const today = healthLoopState.today.value;
   return [today?.displayName || '新朋友', today?.activePlan?.kind === 'sleep' ? '睡眠与精力' : today?.activePlan ? '体重管理' : '从一个小目标开始'];
 });
+function showAiInfo() {
+  uni.showModal({ title: '关于序序 AI', content: '序序通过第三方大模型生成日常生活与健康管理参考。发送的对话会经服务端交由模型处理，请勿输入密码、证件等敏感资料。AI 可能出错，请核对重要信息；它不提供疾病诊断或处方用药指导。云端失败时，会明确标注本地提示，并提供重试。', showCancel: false, confirmText: '我知道了' });
+}
 
 async function send(value: string, retry = false) {
   const text = value.trim();
@@ -168,7 +171,7 @@ function handleKeyboardHeight(event: unknown) {
 }
 
 const connectionStatusLabel = computed(() => connectionState.value === 'thinking' ? '正在回复' : connectionState.value === 'retry' ? '连接稍有波动' : '随时可聊');
-function voiceNotice() { uni.showToast({ title: '语音输入正在准备中，先试试打字吧', icon: 'none' }); }
+function inputHelp() { uni.showModal({ title: '输入小提示', content: '序序支持文字对话。你也可以使用手机键盘自带的语音转文字，核对文字后再发送；只有实际发送的消息会进入对话。长按回复文字可以选择和复制。', showCancel: false, confirmText: '我知道了' }); }
 async function openLogin() {
   if (isAppRuntime()) {
     uni.navigateTo({ url: '/pages/auth/AppAuthPage' });
@@ -409,7 +412,9 @@ function retryLast() { const last = [...messages.value].reverse().find((message)
   box-shadow: 0 6rpx 14rpx rgba(47, 107, 77, 0.12);
 }
 .message-body { max-width: calc(100% - 70rpx); min-width: 0; }
-.message-label { display: none; }
+.message-label { display:block; margin:0 0 10rpx; color:#70866e; font-size:20rpx; line-height:1.5; }
+.chat-info-button { flex:none; padding:14rpx 18rpx; border:1rpx solid #d5e0d1; border-radius:22rpx; background:#f5f8ef; color:#56764f; font-size:22rpx; }
+.chat-info-button::after { border:0; }
 /* 序序：白色玻璃气泡，左上角收口 */
 .message-text {
   display: block;
