@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import uniPlugin from '@dcloudio/vite-plugin-uni';
 import { remoteMiniAssetsPlugin } from './build/remote-assets.js';
+import { inlineMiniArtPlugin } from './build/inline-mini-art.js';
 
 const uni =
   (uniPlugin as unknown as { default?: () => Plugin }).default ??
@@ -17,9 +18,11 @@ export default defineConfig(({ mode }) => {
     process.env.UNI_PLATFORM === 'app' ||
     process.env.UNI_APP_PLATFORM === 'android' ||
     process.env.UNI_APP_PLATFORM === 'ios';
-  const assetBaseUrl = env.VITE_MINI_ASSET_BASE_URL || (mode === 'production' || isAppBuild ? PUBLIC_ASSET_BASE_URL : '');
+  const assetBaseUrl =
+    env.VITE_MINI_ASSET_BASE_URL ||
+    (mode === 'production' || isAppBuild ? PUBLIC_ASSET_BASE_URL : '');
 
   return {
-    plugins: [remoteMiniAssetsPlugin(assetBaseUrl), uni()],
+    plugins: [inlineMiniArtPlugin(), remoteMiniAssetsPlugin(assetBaseUrl), uni()],
   };
 });

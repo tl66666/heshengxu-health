@@ -60,6 +60,11 @@ const brokenRequires = [];
 const jsFiles = collectJsFiles(root);
 for (const file of jsFiles) {
   const source = readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/\/artwork\/([a-f0-9]{20}\.png)/gu)) {
+    if (!existsSync(resolve(root, 'artwork', match[1]))) {
+      brokenRequires.push(`${file} -> /artwork/${match[1]}`);
+    }
+  }
   for (const match of source.matchAll(/require\(\s*["'](\.[^"']+)["']\s*\)/g)) {
     const base = resolve(file, '..', match[1]);
     if (!existsSync(base) && !existsSync(`${base}.js`)) {
@@ -90,13 +95,18 @@ try {
   console.error(error.message);
   process.exit(1);
 }
-const maximumBytes = 4 * 1024 * 1024;
+// The upload main-package limit is 2 MB, not the larger preview allowance.
+// Source file bytes do not include all WeChat compilation overhead, so reserve
+// 256 KiB rather than accepting a package just under the upload limit.
+const maximumBytes = 1.75 * 1024 * 1024;
 if (packageBytes > maximumBytes) {
   console.error(
-    `微信小程序包为 ${(packageBytes / 1024 / 1024).toFixed(2)} MB，超过 4 MB 预览限制。` +
-      '请配置 VITE_MINI_ASSET_BASE_URL，并通过正式构建脚本远程化位图。',
+    `微信小程序源文件为 ${(packageBytes / 1024 / 1024).toFixed(2)} MiB，超过 1.75 MiB 安全预算。` +
+      '上传主包上限为 2 MB，需要为微信编译留出余量；请优化资源或分包。',
   );
   process.exit(1);
 }
 
-console.log(`微信小程序构建产物检查通过：${root}（${(packageBytes / 1024 / 1024).toFixed(2)} MB）`);
+console.log(
+  `微信小程序构建产物检查通过：${root}（${packageBytes} bytes / ${(packageBytes / 1024 / 1024).toFixed(2)} MiB；微信上传体积以开发者工具为准）`,
+);
