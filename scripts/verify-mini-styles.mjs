@@ -1,7 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export function assertMiniStyles(root) {
+  assertWechatStyleSyntax(root);
   const file = resolve(root, 'app.wxss');
   if (!existsSync(file)) throw new Error('微信样式缺少 app.wxss');
   const css = readFileSync(file, 'utf8');
@@ -31,6 +32,24 @@ export function assertMiniStyles(root) {
   );
   if (missing.length)
     throw new Error(`微信基础样式缺失：${missing.map(([name]) => name).join('、')}`);
+}
+
+// Vite can emit valid browser CSS that the WXSS compiler rejects. Check every
+// page and component, including selectors nested in media queries.
+export function assertWechatStyleSyntax(root) {
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const file = resolve(root, entry.name);
+    if (entry.isDirectory()) {
+      assertWechatStyleSyntax(file);
+    } else if (entry.name.endsWith('.wxss')) {
+      const source = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//gu, '');
+      for (const [, selector] of source.matchAll(/([^{}]+)\{[^{}]*\}/gu)) {
+        if (/(?:^|[\s>+~,(])\*(?=$|[\s.#:[>+~,)])/u.test(selector)) {
+          throw new Error(`微信 WXSS 不支持通配选择器：${file}：${selector.trim()}`);
+        }
+      }
+    }
+  }
 }
 
 if (

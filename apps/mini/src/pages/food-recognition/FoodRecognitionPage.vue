@@ -652,7 +652,13 @@ onLoad((options) => {
   opacity: 0.65;
 }
 @media (prefers-reduced-motion: reduce) {
-  .page *,
+  .camera-intro,
+  .image-picker,
+  .image-preview,
+  .consent-section,
+  .tips-section,
+  .error-banner,
+  .replace-btn,
   .camera-submit {
     animation: none;
     transition: none;

@@ -129,23 +129,53 @@ export function cacheRemoteAsset(path: string): Promise<string> {
 
 function downloadAndPersist(path: string): Promise<string> {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const fallback = () => finish(remoteAssetUrl(path));
+    const timeout = setTimeout(fallback, 15_000);
+    function finish(result: string, persist = false) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      resolve(persist ? cacheAsset(path, result) : result);
+    }
+    function fail(reason: unknown) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      reject(reason instanceof Error ? reason : new Error('ASSET_DOWNLOAD_FAILED'));
+    }
     uni.downloadFile({
       url: remoteAssetUrl(path),
       timeout: 15_000,
       success: ({ statusCode, tempFilePath }) => {
+        if (settled) return;
         if (statusCode < 200 || statusCode >= 300 || !tempFilePath) {
-          reject(new Error(`ASSET_DOWNLOAD_${statusCode}`));
+          fail(new Error(`ASSET_DOWNLOAD_${statusCode}`));
           return;
         }
-        uni.saveFile({
-          tempFilePath,
-          success: ({ savedFilePath }) => resolve(cacheAsset(path, savedFilePath || tempFilePath)),
-          // A temporary path is not valid after the process exits. Fall back
-          // to the CDN instead of persisting a broken reference.
-          fail: () => resolve(remoteAssetUrl(path)),
-        });
+        try {
+          const options = {
+            tempFilePath,
+            success: (result: { savedFilePath?: string }) => {
+              if (result?.savedFilePath) finish(result.savedFilePath, true);
+              else fallback();
+            },
+            fail: fallback,
+          };
+          let fs: ReturnType<typeof uni.getFileSystemManager> | undefined;
+          try {
+            if (typeof uni.getFileSystemManager === 'function') fs = uni.getFileSystemManager();
+          } catch {
+            // App may expose an unsupported Mini Program file-system shim.
+          }
+          if (fs && typeof fs.saveFile === 'function') fs.saveFile(options);
+          else if (typeof uni.saveFile === 'function') uni.saveFile(options);
+          else fallback();
+        } catch {
+          fallback();
+        }
       },
-      fail: reject,
+      fail,
     });
   });
 }

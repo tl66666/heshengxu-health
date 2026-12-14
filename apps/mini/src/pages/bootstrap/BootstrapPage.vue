@@ -44,9 +44,9 @@ import { currentUniPlatform, resolveAuthEntry } from '../../features/auth/auth-r
 import { preloadCriticalAssets } from '../../config/asset-cache.js';
 
 onShow(async () => {
-  // Keep the branded loading screen visible until the first-run artwork is
-  // either persisted locally or has safely fallen back to the CDN.
-  await preloadCriticalAssets();
+  // Decorative downloads must never block authentication and the first page.
+  // Images can render from the CDN while the local cache warms in background.
+  void preloadCriticalAssets();
   let signedIn = isSignedIn() || (await ensureAppSession());
   if (!signedIn) signedIn = await ensureWechatSession();
   const authEntry = resolveAuthEntry({ platform: currentUniPlatform(), signedIn });

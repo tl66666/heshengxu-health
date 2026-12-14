@@ -385,7 +385,7 @@ import { loadUserProfile } from '../../features/user-profile/user-profile.js';
 import { userStorageKey } from '../../features/auth/user-storage.js';
 import VersionAnswerHomeCard from './VersionAnswerHomeCard.vue';
 import { localProfileSex, loadHomeProfileSex } from './home-profile.js';
-import { weightOverview } from './weight-overview.js';
+import { currentPlanWeek, weightOverview } from './weight-overview.js';
 
 // 序序小贴士：右上角气泡随机轮换的健康常识
 const healthTips = [
@@ -608,11 +608,7 @@ const planTotalWeeks = computed(() => {
   if (start == null || target == null) return 0;
   return Math.max(1, Math.ceil(Math.abs(start - target) / 0.5));
 });
-const planCurrentWeek = computed(() => {
-  if (!planStartDate.value) return 1;
-  const elapsed = Math.max(0, Date.now() - new Date(`${planStartDate.value}T00:00:00`).getTime());
-  return Math.min(planTotalWeeks.value || 1, Math.floor(elapsed / (7 * 86400000)) + 1);
-});
+const planCurrentWeek = computed(() => currentPlanWeek(planStartDate.value, planTotalWeeks.value));
 const planWeekLabel = computed(() =>
   planTotalWeeks.value ? `第 ${planCurrentWeek.value}/${planTotalWeeks.value} 周` : '设置目标',
 );

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cacheAsset,
   cacheRemoteAsset,
@@ -6,6 +6,12 @@ import {
   resetAssetCacheForTests,
   resolveCachedAsset,
 } from './asset-cache.js';
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+});
 
 describe('persistent remote asset cache', () => {
   beforeEach(() => {
@@ -65,6 +71,63 @@ describe('asset cache recovery', () => {
     vi.unstubAllEnvs();
     vi.stubEnv('VITE_MINI_ASSET_BASE_URL', '');
     resetAssetCacheForTests();
+  });
+
+  it('saves WeChat images through FileSystemManager instead of deprecated saveFile', async () => {
+    const saveFile = vi.fn(({ success }) => success({ savedFilePath: 'wxfile://usr/avatar.png' }));
+    const legacySaveFile = vi.fn();
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({}),
+      setStorageSync: vi.fn(),
+      getFileSystemManager: () => ({ saveFile }),
+      downloadFile: ({ success }: { success: (value: unknown) => void }) =>
+        success({ statusCode: 200, tempFilePath: 'wxfile://tmp/avatar.png' }),
+      saveFile: legacySaveFile,
+    });
+    await expect(cacheRemoteAsset('static/illustrations/xuxu-avatar.png')).resolves.toBe(
+      'wxfile://usr/avatar.png',
+    );
+    expect(saveFile).toHaveBeenCalledTimes(1);
+    expect(legacySaveFile).not.toHaveBeenCalled();
+  });
+
+  it('falls back when native persistence never calls back and ignores a late save', async () => {
+    let onSaved: ((value: { savedFilePath: string }) => void) | undefined;
+    const setStorageSync = vi.fn();
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({}),
+      setStorageSync,
+      getFileSystemManager: () => ({
+        saveFile: ({ success }: { success: typeof onSaved }) => {
+          onSaved = success;
+        },
+      }),
+      downloadFile: ({ success }: { success: (value: unknown) => void }) =>
+        success({ statusCode: 200, tempFilePath: 'wxfile://tmp/avatar.png' }),
+    });
+    const path = 'static/illustrations/xuxu-avatar.png';
+    const warmed = cacheRemoteAsset(path);
+    await vi.advanceTimersByTimeAsync(15000);
+    await expect(warmed).resolves.toBe(remoteAssetUrl(path));
+    onSaved?.({ savedFilePath: 'wxfile://usr/too-late.png' });
+    expect(setStorageSync).not.toHaveBeenCalled();
+  });
+
+  it('preserves App saveFile support when its Mini Program file-system shim throws', async () => {
+    vi.stubGlobal('uni', {
+      getStorageSync: () => ({}),
+      setStorageSync: vi.fn(),
+      getFileSystemManager: () => {
+        throw new Error('not supported on App');
+      },
+      saveFile: ({ success }: { success: (value: { savedFilePath: string }) => void }) =>
+        success({ savedFilePath: '_doc/avatar.png' }),
+      downloadFile: ({ success }: { success: (value: unknown) => void }) =>
+        success({ statusCode: 200, tempFilePath: '_tmp/avatar.png' }),
+    });
+    await expect(cacheRemoteAsset('static/illustrations/xuxu-avatar.png')).resolves.toBe(
+      '_doc/avatar.png',
+    );
   });
 
   it('discards saved files removed by WeChat and renders the CDN URL again', () => {

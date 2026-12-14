@@ -38,6 +38,7 @@
 
 <script setup lang="ts">
 import { onMounted } from 'vue';
+import { isAppRuntime } from '../features/auth/auth-store.js';
 
 defineProps<{ active: 'home' | 'xuxu' | 'community' | 'plan' | 'me' }>();
 
@@ -55,8 +56,10 @@ const items = [
 const xuxu = { path: '/pages/xuxu/XuxuPage' };
 
 function hideNativeTabBar() {
+  // WeChat already uses custom:true. Its hideTabBar rejects custom tab bars.
+  if (!isAppRuntime()) return;
   try {
-    uni.hideTabBar({ animation: false });
+    uni.hideTabBar({ animation: false, fail: () => undefined });
   } catch {
     // The native tab bar may not be ready on the first frame.
   }

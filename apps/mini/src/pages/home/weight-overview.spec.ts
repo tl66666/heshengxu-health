@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { weightOverview } from './weight-overview.js';
+import { currentPlanWeek, weightOverview } from './weight-overview.js';
 
 describe('home weight arc data states', () => {
+  it('accepts API timestamp dates without showing a NaN week', () => {
+    const now = new Date('2026-12-14T12:00:00').getTime();
+    expect(currentPlanWeek('2026-12-07', 20, now)).toBe(2);
+    expect(currentPlanWeek('2026-12-07T00:00:00.000Z', 20, now)).toBe(2);
+    expect(currentPlanWeek('bad-date', 20, now)).toBe(1);
+    expect(currentPlanWeek('', 20, now)).toBe(1);
+    expect(currentPlanWeek('2026-12-20', 20, now)).toBe(1);
+    expect(currentPlanWeek('2026-12-01', 1, now)).toBe(1);
+  });
   it('keeps a visible empty arc without inventing progress or a current weight', () => {
     expect(weightOverview({})).toMatchObject({
       value: '--',
