@@ -9,6 +9,12 @@ const ignored = new Set(['node_modules', 'dist', '.git']);
 const limit = 4 * 1024 * 1024;
 const bitmapPattern = /\.(?:png|jpe?g|webp|gif)$/iu;
 const files = collect(root);
+const manifest = JSON.parse(readFileSync(resolve(root, 'src/manifest.json'), 'utf8'));
+if (!Object.hasOwn(manifest['app-plus']?.modules ?? {}, 'Camera')) {
+  throw new Error(
+    'App camera/album requires app-plus.modules.Camera in src/manifest.json before native packaging.',
+  );
+}
 const keepCopies = process.argv.includes('--keep-preview-copies');
 const previewCopies = keepCopies
   ? files.filter((file) => {

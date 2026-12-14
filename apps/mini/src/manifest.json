@@ -18,6 +18,9 @@
         "lazyCodeLoading" : "requiredComponents"
     },
     "app-plus" : {
+        "modules" : {
+            "Camera" : {}
+        },
         "distribute" : {
             "android" : {
                 "packagename" : "com.heshengxu.health"

@@ -1,8 +1,8 @@
 <template>
   <view class="page">
     <AppNavBar title="序序相机" route="/pages/food-recognition/FoodRecognitionPage" />
-    
-    <view class="camera-intro">
+
+    <view class="camera-intro" :class="{ 'has-photo': imagePath }">
       <image
         class="camera-intro-art"
         src="/static/illustrations/home-companion-banner.png"
@@ -26,8 +26,8 @@
 
     <!-- 图片预览 -->
     <view v-else class="image-preview card">
-      <CompletePhoto :src="imagePath" :max-height="640" />
-      <button class="replace-btn" @tap="chooseImage">
+      <CompletePhoto :src="imagePath" :max-width="606" :max-height="520" />
+      <button class="replace-btn" :disabled="processing" @tap="chooseImage">
         <image class="replace-icon" src="/static/icons/svg/camera.svg" mode="aspectFit" />
         <text class="replace-text">重新选择</text>
       </button>
@@ -40,13 +40,18 @@
     <view class="consent-section card">
       <checkbox-group @change="updateConsent">
         <label class="consent-label">
-          <checkbox 
-            value="agree" 
-            :checked="hasConsent" 
+          <checkbox
+            value="agree"
+            :checked="hasConsent"
+            :disabled="processing"
             color="#2e7d4f"
             class="consent-checkbox"
           />
-          <text class="consent-text">我已阅读并同意《食物识别使用协议》</text>
+          <text class="consent-text"
+            >我已阅读并同意<text class="agreement-link" @tap.stop="showRecognitionAgreement"
+              >《食物识别使用协议》</text
+            ></text
+          >
         </label>
       </checkbox-group>
       <text class="consent-note">识别结果需要你确认后才会保存到记录</text>
@@ -82,15 +87,23 @@
       <text>改用食物库手动记录</text>
     </button>
 
-    <!-- 识别按钮 -->
-    <button 
-      class="recognize-btn" 
-      :class="{ 'disabled': !canRecognize || processing }"
-      :disabled="!canRecognize || processing" 
-      @tap="recognize"
-    >
-      <text class="btn-text">{{ processing ? '正在识别…' : '开始识别' }}</text>
-    </button>
+    <view class="camera-action-bar">
+      <text class="action-hint" :class="{ 'action-error': error }" role="status">{{
+        actionHint
+      }}</text>
+      <button v-if="!imagePath" class="camera-submit" :disabled="processing" @tap="chooseImage">
+        拍摄 / 从相册选择
+      </button>
+      <button
+        v-else
+        class="camera-submit"
+        :disabled="!canRecognize || processing"
+        :loading="processing"
+        @tap="recognize"
+      >
+        {{ processing ? '正在识别，请稍候' : '开始识别' }}
+      </button>
+    </view>
   </view>
 </template>
 
@@ -107,7 +120,12 @@ import {
   imageContentType,
 } from '../../features/food/food-recognition.js';
 import { readImageBase64 } from '../../features/food/image-base64.js';
-import { ensureAppSession, ensureWechatSession, isAppRuntime, isSignedIn } from '../../features/auth/auth-store.js';
+import {
+  ensureAppSession,
+  ensureWechatSession,
+  isAppRuntime,
+  isSignedIn,
+} from '../../features/auth/auth-store.js';
 import type { MealType } from '../../features/food/food.types.js';
 
 const imagePath = ref('');
@@ -118,9 +136,28 @@ const hasConsent = ref(false);
 const mealType = ref<MealType>('lunch');
 let imagePreparation: Promise<string> | undefined;
 
-const canRecognize = computed(() => 
-  canStartRecognition(imagePath.value, hasConsent.value)
+const canRecognize = computed(() => canStartRecognition(imagePath.value, hasConsent.value));
+const actionHint = computed(() =>
+  processing.value
+    ? '正在分析照片，请保持页面打开'
+    : error.value
+      ? error.value
+      : !imagePath.value
+        ? '先选一张食物照片，再确认识别'
+        : !hasConsent.value
+          ? '请先阅读并勾选食物识别使用协议'
+          : '照片已就绪 · 识别后可修改食物和份量',
 );
+
+function showRecognitionAgreement() {
+  uni.showModal({
+    title: '食物识别使用协议',
+    content:
+      '点击开始识别后，所选照片将上传至服务端，并调用第三方模型分析食物、份量和营养估算。请勿上传人脸、证件或其他敏感信息。识别结果可能不准确，不作为医疗或特殊饮食依据；请核对并修改，只有你确认后才会写入饮食记录。不同意时，可使用食物库手动记录。',
+    showCancel: false,
+    confirmText: '我知道了',
+  });
+}
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return bytes + 'B';
@@ -136,6 +173,10 @@ function chooseImage() {
     sourceType: ['camera', 'album'],
     success: ({ tempFilePaths, tempFiles }) => {
       const sourcePath = tempFilePaths[0] || '';
+      if (!sourcePath) {
+        error.value = '没有读取到照片，请重新选择';
+        return;
+      }
       imagePath.value = sourcePath;
       const firstFile = Array.isArray(tempFiles) ? tempFiles[0] : tempFiles;
       imageSize.value = Number((firstFile as { size?: number } | undefined)?.size || 0);
@@ -146,6 +187,14 @@ function chooseImage() {
       imagePreparation.then((compressedPath) => {
         if (imagePath.value === sourcePath && compressedPath) imagePath.value = compressedPath;
       });
+    },
+    fail: (reason) => {
+      const message = reason.errMsg || '';
+      if (/cancel/iu.test(message)) return;
+      error.value = /permission|auth|denied|权限/iu.test(message)
+        ? '无法访问相机或相册，请在系统设置中允许访问后重试'
+        : '照片选择失败，请重试或从相册选择照片';
+      uni.showToast({ title: error.value, icon: 'none', duration: 3000 });
     },
   });
 }
@@ -160,10 +209,10 @@ function manualSearch() {
 
 async function recognize() {
   if (!canRecognize.value || processing.value) return;
-  
+
   processing.value = true;
   error.value = '';
-  
+
   try {
     const sessionReady = isSignedIn()
       ? true
@@ -187,7 +236,7 @@ async function recognize() {
       throw new Error('IMAGE_TOO_LARGE');
     }
     const job = await analyzeFoodImage({ contentType, imageBase64 });
-    
+
     uni.navigateTo({
       url: `/pages/food-candidates/FoodCandidatesPage?jobId=${encodeURIComponent(job.id)}&imagePath=${encodeURIComponent(imagePath.value)}&mealType=${mealType.value}`,
     });
@@ -205,10 +254,13 @@ function recognitionErrorMessage(error: unknown) {
   if (/IMAGE_READ_/u.test(message)) return '照片读取失败，请重新拍摄或从相册选择一张照片';
   if (message.includes('IMAGE_TOO_LARGE')) return '照片尺寸较大，请换一张或重新拍摄后再试';
   if (/413|payload|request entity/iu.test(message)) return '照片文件太大，请重新拍摄后再试';
-  if (/unauthorized|forbidden|登录|401|403/iu.test(message)) return '登录状态已过期，请重新登录后再识别';
-  if (/VISION_NOT_CONFIGURED|未配置|服务未开通/iu.test(message)) return '食物识别服务尚未配置，请稍后再试或先用食物库记录';
+  if (/unauthorized|forbidden|登录|401|403/iu.test(message))
+    return '登录状态已过期，请重新登录后再识别';
+  if (/VISION_NOT_CONFIGURED|未配置|服务未开通/iu.test(message))
+    return '食物识别服务尚未配置，请稍后再试或先用食物库记录';
   if (/NETWORK|TIMEOUT|网络|超时/iu.test(message)) return '暂时没连上服务，请检查网络后重试';
-  if (/recognition_failed|识别结果缺少/iu.test(message)) return '这张照片暂时没识别出清晰食物，请换一张光线更好的照片';
+  if (/recognition_failed|识别结果缺少/iu.test(message))
+    return '这张照片暂时没识别出清晰食物，请换一张光线更好的照片';
   return '暂时无法完成识别，请重试或改用食物库记录';
 }
 
@@ -221,10 +273,10 @@ onLoad((options) => {
 
 <style scoped>
 .page {
+  box-sizing: border-box;
   min-height: 100vh;
-  padding: 28rpx 48rpx 140rpx;
-  background: #f2f7f1;
-  animation: fadeIn 0.28s ease;
+  padding: 20rpx 32rpx calc(190rpx + env(safe-area-inset-bottom));
+  background: #f5f7f1;
 }
 
 @keyframes fadeIn {
@@ -248,24 +300,38 @@ onLoad((options) => {
 
 .camera-intro {
   position: relative;
-  min-height: 236rpx;
-  margin-bottom: 32rpx;
-  overflow: hidden;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 12rpx;
+  min-height: 150rpx;
+  margin-bottom: 24rpx;
+  padding: 16rpx 20rpx;
   border: 1rpx solid rgba(111, 146, 119, 0.18);
   border-radius: 20rpx;
   background: #f8f6ed;
-  animation: fadeIn 0.4s ease 0.1s backwards;
 }
 .camera-intro-art {
   display: block;
-  width: 100%;
+  flex: 0 0 130rpx;
+  width: 130rpx;
   height: auto;
   object-fit: contain;
+  border-radius: 16rpx;
 }
 .camera-intro-copy {
   position: relative;
   z-index: 1;
-  padding: 24rpx 28rpx 28rpx;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.camera-intro.has-photo {
+  min-height: 112rpx;
+}
+.camera-intro.has-photo .camera-intro-art {
+  width: 96rpx;
+  flex-basis: 96rpx;
 }
 .camera-kicker,
 .camera-title,
@@ -274,7 +340,7 @@ onLoad((options) => {
 }
 .camera-kicker {
   color: #66846f;
-  font-size: 19rpx;
+  font-size: 22rpx;
   font-weight: 700;
 }
 .camera-title {
@@ -296,7 +362,7 @@ onLoad((options) => {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 80rpx 48rpx;
+  padding: 36rpx 24rpx;
   cursor: pointer;
   transition: transform 0.12s ease;
   animation: fadeIn 0.4s ease 0.2s backwards;
@@ -307,19 +373,19 @@ onLoad((options) => {
 }
 
 .picker-icon-wrap {
-  width: 240rpx;
-  height: 240rpx;
+  width: 112rpx;
+  height: 112rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 4rpx dashed #dce7db;
   border-radius: 50%;
-  margin-bottom: 32rpx;
-  animation: breathe 1.6s ease-in-out infinite;
+  margin-bottom: 20rpx;
 }
 
 @keyframes breathe {
-  0%, 100% {
+  0%,
+  100% {
     transform: scale(1);
     opacity: 1;
   }
@@ -330,8 +396,8 @@ onLoad((options) => {
 }
 
 .picker-icon {
-  width: 88rpx;
-  height: 88rpx;
+  width: 52rpx;
+  height: 52rpx;
   opacity: 0.72;
 }
 
@@ -351,7 +417,7 @@ onLoad((options) => {
 /* 图片预览 */
 .image-preview {
   position: relative;
-  padding: 24rpx;
+  padding: 20rpx;
   animation: fadeIn 0.4s ease 0.2s backwards;
 }
 
@@ -360,14 +426,16 @@ onLoad((options) => {
   align-items: center;
   gap: 12rpx;
   padding: 16rpx 32rpx;
-  margin-top: 24rpx;
+  margin-top: 16rpx;
   border: none;
   background: #f2f7f1;
   border-radius: 28rpx;
   transition: transform 0.12s ease;
 }
 
-.replace-btn::after { border: none; }
+.replace-btn::after {
+  border: none;
+}
 
 .replace-btn:active {
   transform: scale(0.97);
@@ -397,7 +465,7 @@ onLoad((options) => {
 
 /* 同意条款 */
 .consent-section {
-  padding: 32rpx 28rpx;
+  padding: 24rpx;
   animation: fadeIn 0.4s ease 0.3s backwards;
 }
 
@@ -410,7 +478,10 @@ onLoad((options) => {
 
 .consent-checkbox {
   margin-top: 4rpx;
-  transform: scale(1.2);
+}
+.agreement-link {
+  color: #236044;
+  text-decoration: underline;
 }
 
 .consent-text {
@@ -422,7 +493,7 @@ onLoad((options) => {
 }
 
 .consent-note {
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 600;
   color: #68796d;
   line-height: 1.5;
@@ -496,44 +567,67 @@ onLoad((options) => {
   line-height: 1.5;
 }
 
-/* 识别按钮 */
-.recognize-btn {
+/* 独立的主操作样式，避免全局玻璃按钮覆盖颜色。 */
+.camera-action-bar {
+  position: fixed;
+  z-index: 80;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  box-sizing: border-box;
+  padding: 16rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid #d8e3d9;
+  background: #fafcf7;
+  box-shadow: 0 -8rpx 28rpx rgba(35, 66, 47, 0.07);
+}
+.action-hint {
+  display: block;
+  margin-bottom: 12rpx;
+  color: #4b6352;
+  text-align: center;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+.action-error {
+  color: #8a4b24;
+}
+.camera-submit {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 88rpx;
-  padding: 28rpx;
+  min-height: 92rpx;
+  margin: 0;
+  padding: 22rpx;
   border: none;
-  background: #2e7d4f;
-  border-radius: 28rpx;
-  box-shadow: 0 16rpx 40rpx rgba(46, 125, 79, 0.35);
-  transition: all 0.12s ease;
-  animation: fadeIn 0.4s ease 0.5s backwards;
-}
-
-.recognize-btn::after { border: none; }
-
-.recognize-btn:active {
-  transform: scale(0.97);
-}
-
-.recognize-btn.disabled {
-  background: #e7efe5;
-  border: 1rpx solid #c8d9cb;
-  box-shadow: 0 6rpx 16rpx rgba(77, 111, 86, 0.08);
-  transform: none;
-}
-
-.btn-text {
-  font-size: 32rpx;
-  font-weight: 800;
+  background: #256342;
   color: #ffffff;
-  letter-spacing: 1rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1.5;
+  border-radius: 22rpx;
+  box-shadow: 0 8rpx 20rpx rgba(37, 99, 66, 0.18);
+  transition:
+    transform 0.12s ease,
+    background-color 0.12s ease;
 }
 
-.recognize-btn.disabled .btn-text {
-  color: #5c7563;
+.camera-submit::after {
+  border: none;
+}
+
+.camera-submit:active {
+  background: #1c5034;
+  transform: scale(0.99);
+}
+
+.camera-submit[disabled] {
+  opacity: 1;
+  background: #dce7dc;
+  color: #435e4a;
+  border: 1rpx solid #bdcfbf;
+  box-shadow: none;
+  transform: none;
 }
 .manual-search {
   display: flex;
@@ -556,5 +650,12 @@ onLoad((options) => {
   width: 28rpx;
   height: 28rpx;
   opacity: 0.65;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page *,
+  .camera-submit {
+    animation: none;
+    transition: none;
+  }
 }
 </style>
