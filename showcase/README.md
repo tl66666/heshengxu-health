@@ -4,7 +4,7 @@
 
 - 在线地址：<https://tl66666.github.io/heshengxu-health/>
 - GitHub 仓库：<https://github.com/tl66666/heshengxu-health>
-- Android 安装包：[`GitHub 直链下载`](https://github.com/tl66666/heshengxu-health/raw/refs/heads/main/assets/showcase/heshengxu-android.apk?v=20261211-a43df3a8)
+- Android 安装包：[`GitHub 直链下载`](https://github.com/tl66666/heshengxu-health/raw/refs/heads/main/assets/showcase/heshengxu-android.apk?v=20261214-a54d5045)
 - 微信小程序码：[`打开小程序码`](../assets/showcase/mini-program-code.jpg)
 
 展示站同时提供微信小程序入口，扫描项目根目录 `assets/showcase/mini-program-code.jpg` 中的小程序码即可体验。
@@ -42,13 +42,13 @@ npx vite showcase --host 127.0.0.1 --port 4173
 - 微信小程序正式上传目录：`apps/mini/dist/build/mp-weixin`。先执行仓库根目录的 `scripts/build-mini.ps1`，脚本会远程化位图并校验体积；最近一次产物约 0.88 MB。
 - HBuilderX App 源码目录：`D:\heshengxu-mini\apps\mini`。这是仓库源码的英文路径联接，不是构建产物。
 - `dist/dev/mp-weixin` 仅用于开发预览，不能作为正式上传包。
-- Android 测试包：[`GitHub 直链下载`](https://github.com/tl66666/heshengxu-health/raw/refs/heads/main/assets/showcase/heshengxu-android.apk?v=20261211-a43df3a8)，仓库内文件位于 `assets/showcase/heshengxu-android.apk`。
+- Android 测试包：[`GitHub 直链下载`](https://github.com/tl66666/heshengxu-health/raw/refs/heads/main/assets/showcase/heshengxu-android.apk?v=20261214-a54d5045)，仓库内文件位于 `assets/showcase/heshengxu-android.apk`。
 
 ## 2026-10-13 特色更新
 
 新增版本答案与薄肌养成专章，使用用户提供的五张最新版产品原图。五张图按首页入口、成长书柜、薄肌今日、圣经目录、纸张阅读直接铺开，书柜占据主展位。支持锚点导览、键盘打开图片与可滚动的大图阅读；手机端顺序堆叠，图片保留完整比例。展示 40 篇指南、八章圣经、阅读到行动的流程及四维评分规则；不把待开启或未记录状态伪装成真实分数。
 
-当前 Android 下载已更新为 2026-12-11 的新包：版本 0.1.0/100、15,753,848 bytes，元数据在 assets/showcase/downloads.json。生产构建后运行 node scripts/verify-public-showcase.mjs --built，核对资源白名单、APK体积和 SHA256。
+当前 Android 下载已更新为 2026-12-14 的新包：版本 0.1.0/100、15,989,277 bytes，元数据在 assets/showcase/downloads.json。生产构建后运行 node scripts/verify-public-showcase.mjs --built，核对资源白名单、APK体积和 SHA256。
 
 ## 2026-10-16 展示结构调整
 
@@ -61,3 +61,7 @@ npx vite showcase --host 127.0.0.1 --port 4173
 ## 2026-12-11 安装包更新
 
 更新用户提供的 16:25 Android 安装包，版本仍为 0.1.0/100，15,753,848 bytes。确认包内包含完整照片组件、识别空状态、聊天错误兜底与旧饮食入口跳转。SHA256 为 A43DF3A8F0710E45B4782F0A6DF31A714465F309EF054A395DFCFEDE56F55498，下载缓存标识为 `20261211-a43df3a8`。项目展示页、GitHub README 和个人网站的所有当前下载入口同步更新，保留原有功能介绍和用户截图。
+
+## 2026-12-14 安装包更新
+
+更新用户提供的 11:44 Android 安装包，版本仍为 0.1.0/100，15,989,277 bytes（15.25 MiB）。包内 manifest 和原生功能声明均包含 Camera，识别页采用底部固定主操作。SHA256 为 A54D50458E95E9F5425647F73341FFB87040A4E2FC6BEFCEAC10F4C3E3A3604F，当前下载缓存标识为 `20261214-a54d5045`。GitHub、项目展示页及个人网站同步下载入口，原有功能和截图保留。
